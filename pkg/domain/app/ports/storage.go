@@ -27,7 +27,9 @@ import (
 // A local filesystem backend implements this fully; an S3/Garage backend can
 // implement the same contract later without changing consumers.
 type ObjectStore interface {
-	// Put writes a file and returns its storage key.
+	// Put writes a file and returns its storage key. size must be the exact
+	// object size and must not be negative; callers that stream an unknown
+	// length must buffer or reject the request before calling Put.
 	Put(ctx context.Context, key string, r io.Reader, size int64, contentType string) (string, error)
 
 	// Get opens a file for reading. The caller must close it.

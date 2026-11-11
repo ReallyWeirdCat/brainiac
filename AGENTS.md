@@ -117,6 +117,7 @@ Native process (PostgreSQL and, if `CACHE_IN_MEMORY=false`, Redis must already b
 ```sh
 export DATABASE_URI="postgres://brainiac:brainiac@localhost:5432/brainiac?sslmode=disable"
 export SECURITY_JWT_SECRET="$(openssl rand -base64 48)"
+export STORAGE_ROOT="$PWD/storage"
 psql "$DATABASE_URI" -v ON_ERROR_STOP=1 \
   -f internal/infrastructure/database/postgres/migrations/0001_initial.sql
 cd web && pnpm install && pnpm build && cd ..
@@ -131,12 +132,13 @@ Required:
 
 - `DATABASE_URI` — PostgreSQL connection string.
 - `SECURITY_JWT_SECRET` — at least 32 characters. The generated default is empty, so set it via environment or edit `config.yaml` before the first start.
+- `STORAGE_ROOT` — absolute path to the local object-storage directory; relative paths are rejected.
 
 Common optional variables:
 
 - `CACHE_IN_MEMORY` (default `true`); when `false`, `CACHE_URI` must point to Redis.
 - `SERVER_ADDR` (default `:8080`).
-- `STORAGE_ROOT` (default `./storage`), `STORAGE_BASE_URL`, `STORAGE_SIGNING_SECRET` (required for signed storage URLs; there is no fallback to the JWT secret), and `STORAGE_MAX_OBJECT_SIZE` (default 64 MiB).
+- `STORAGE_BASE_URL`, `STORAGE_SIGNING_SECRET` (required for signed storage URLs; there is no fallback to the JWT secret), `STORAGE_MAX_OBJECT_SIZE` (default 64 MiB), and `STORAGE_MAX_TOTAL_SIZE` (default 10 GiB).
 - `SMTP_*` — required only when `SMTP_ENABLE=true`.
 - `REGISTRATION_*` and `LOGIN_*`.
 - `SECURITY_PASSWORDS_COMPROMISED_*` — compromised-password checking; a file path is required when enabled.

@@ -26,7 +26,10 @@ type AppConfigProvider interface {
 	Get() AppConfig
 }
 
-const DefaultStorageMaxObjectSize int64 = 64 << 20
+const (
+	DefaultStorageMaxObjectSize int64 = 64 << 20
+	DefaultStorageMaxTotalSize  int64 = 10 << 30
+)
 
 type AppConfig struct {
 	Registration struct {
@@ -76,6 +79,7 @@ type AppConfig struct {
 		BaseURL       string `yaml:"base_url" envconfig:"STORAGE_BASE_URL"`
 		SigningSecret string `yaml:"signing_secret" envconfig:"STORAGE_SIGNING_SECRET"`
 		MaxObjectSize int64  `yaml:"max_object_size" envconfig:"STORAGE_MAX_OBJECT_SIZE"`
+		MaxTotalSize  int64  `yaml:"max_total_size" envconfig:"STORAGE_MAX_TOTAL_SIZE"`
 	} `yaml:"storage"`
 }
 
@@ -167,8 +171,9 @@ func (a *AppConfig) SetDefault() {
 
 	a.Server.Addr = ":8080"
 
-	a.Storage.Root = "./storage"
+	a.Storage.Root = ""
 	a.Storage.BaseURL = ""
 	a.Storage.SigningSecret = ""
 	a.Storage.MaxObjectSize = DefaultStorageMaxObjectSize
+	a.Storage.MaxTotalSize = DefaultStorageMaxTotalSize
 }
