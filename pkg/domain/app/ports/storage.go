@@ -38,8 +38,9 @@ type ObjectStore interface {
 }
 
 // UrlSigner is an optional capability for backends that can produce URLs
-// (public or presigned). Backends that cannot (e.g. local disk) do not
-// implement it; consumers should type-assert for it.
+// (public or presigned). DiskStore implements it with HMAC-signed URLs; an
+// S3-compatible backend would map the same methods to presigned URLs.
+// Consumers can type-assert an ObjectStore to UrlSigner when they need URLs.
 type UrlSigner interface {
 	PublicURL(ctx context.Context, key string) (string, error)
 	SignedURL(ctx context.Context, key string, expiry time.Duration) (string, error)

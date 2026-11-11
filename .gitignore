@@ -815,3 +815,7 @@ config.yaml
 .xdg-cache/
 .xdg-data/
 .xdg-config/
+
+# Local disk object storage
+/storage/
+/storage-preview/

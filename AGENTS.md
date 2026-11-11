@@ -136,7 +136,7 @@ Common optional variables:
 
 - `CACHE_IN_MEMORY` (default `true`); when `false`, `CACHE_URI` must point to Redis.
 - `SERVER_ADDR` (default `:8080`).
-- `STORAGE_ROOT` (default `./storage`) and `STORAGE_BASE_URL`.
+- `STORAGE_ROOT` (default `./storage`), `STORAGE_BASE_URL`, `STORAGE_SIGNING_SECRET` (required for signed storage URLs; there is no fallback to the JWT secret), and `STORAGE_MAX_OBJECT_SIZE` (default 64 MiB).
 - `SMTP_*` — required only when `SMTP_ENABLE=true`.
 - `REGISTRATION_*` and `LOGIN_*`.
 - `SECURITY_PASSWORDS_COMPROMISED_*` — compromised-password checking; a file path is required when enabled.
