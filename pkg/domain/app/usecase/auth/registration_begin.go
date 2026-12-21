@@ -21,6 +21,7 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
+	"fmt"
 	"math/big"
 	"time"
 
@@ -37,32 +38,31 @@ type EmailSender interface {
 }
 
 type RegistrationBeginUsecase struct {
-	uow              ports.UnitOfWorkProvider
-	regCodeCache     ports.Cache[entity.RegistrationCode]
-	hasher           ports.PasswordHasher
-	pwdChecker       ports.CompromisedPasswordChecker
-	logger           ports.Logger
-	sendEmailUsecase EmailSender
-	config           config.AppConfig
+	uow          ports.UnitOfWorkProvider
+	regCodeCache ports.Cache[entity.RegistrationCode]
+	pwdChecker   ports.CompromisedPasswordChecker
+	logger       ports.Logger
+	emailSender  EmailSender
+	config       config.AppConfig
+	delay        func(context.Context)
 }
 
 func NewRegistrationBeginUsecase(
 	uow ports.UnitOfWorkProvider,
 	regCodeCache ports.Cache[entity.RegistrationCode],
-	hasher ports.PasswordHasher,
 	pwdChecker ports.CompromisedPasswordChecker,
 	logger ports.Logger,
-	sendEmailUsecase *mail.SendEmailUsecase,
+	sendEmailUsecase EmailSender,
 	config config.AppConfigProvider,
 ) *RegistrationBeginUsecase {
 	return &RegistrationBeginUsecase{
-		uow:              uow,
-		regCodeCache:     regCodeCache,
-		hasher:           hasher,
-		pwdChecker:       pwdChecker,
-		logger:           logger,
-		sendEmailUsecase: sendEmailUsecase,
-		config:           config.Get(),
+		uow:          uow,
+		regCodeCache: regCodeCache,
+		pwdChecker:   pwdChecker,
+		logger:       logger,
+		emailSender:  sendEmailUsecase,
+		config:       config.Get(),
+		delay:        randomDelay,
 	}
 }
 
@@ -71,7 +71,10 @@ func (r *RegistrationBeginUsecase) Execute(ctx context.Context, req Registration
 		return nil, ErrRegistrationDisabled
 	}
 
-	randDelay(ctx)
+	r.delay(ctx)
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 
 	email, err := valueobject.NewEmail(req.Email)
 	if err != nil {
@@ -88,21 +91,20 @@ func (r *RegistrationBeginUsecase) Execute(ctx context.Context, req Registration
 
 	passwordCompromised, err := r.pwdChecker.IsCompromised(string(password))
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("check compromised password: %w", err)
 	}
 	if passwordCompromised {
 		return nil, valueobject.ErrCompromisedPassword
 	}
 
-	uow, err := r.uow.Begin(ctx)
+	uow, err := r.uow.New(ctx)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("create unit of work: %w", err)
 	}
-	defer uow.Rollback(ctx)
 
 	usernameTaken, err := uow.AppUser().ExistsByUsername(ctx, username)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("check username availability: %w", err)
 	}
 	if usernameTaken {
 		return nil, ErrUsernameTaken
@@ -110,61 +112,59 @@ func (r *RegistrationBeginUsecase) Execute(ctx context.Context, req Registration
 
 	existingCredential, err := uow.AppUserCredential().GetByEmail(ctx, email)
 	if err != nil && !errors.Is(err, repository.ErrEntityNotFound) {
-		return nil, err
+		return nil, fmt.Errorf("find credential by email: %w", err)
 	}
 
-	exists, err := r.regCodeCache.Exists(ctx, username.String())
-	if err != nil {
-		return nil, err
+	response := &RegistrationBeginResponse{Username: username.String()}
+
+	if existingCredential != nil {
+		// Proceed as if the email is not registered to prevent enumeration.
+		r.logger.WithContext(ctx).Warn("registration requested for existing credential",
+			"user_guid", existingCredential.AppUserGUID.String())
+		return response, nil
 	}
-	if exists {
+
+	registrationCode, err := entity.NewRegistrationCode(username)
+	if err != nil {
+		return nil, fmt.Errorf("create registration code: %w", err)
+	}
+
+	ttl := registrationCode.ExpireAt.Sub(registrationCode.CreatedAt)
+	acquired, err := r.regCodeCache.SetNX(ctx, username.String(), registrationCode, ttl)
+	if err != nil {
+		return nil, fmt.Errorf("store registration code: %w", err)
+	}
+	if !acquired {
 		return nil, ErrCodeAlreadySent
 	}
 
-	regcode, err := entity.NewRegistrationCode(username)
+	_, err = r.emailSender.Execute(ctx, mail.SendEmailRequest{
+		To:      []string{email.String()},
+		Subject: "Brainiac Registration",
+		Body:    "Your registration code is " + registrationCode.Code.String(),
+		IsHTML:  false,
+	})
 	if err != nil {
-		return nil, err
-	}
-
-	_, err = r.regCodeCache.SetNX(ctx, username.String(), regcode, regcode.ExpireAt.Sub(time.Now()))
-	if err != nil {
-		return nil, err
-	}
-
-	if existingCredential == nil {
-		_, err = r.sendEmailUsecase.Execute(ctx, mail.SendEmailRequest{
-			To:      []string{email.String()},
-			Subject: "Brainiac Registration",
-			Body:    "Your registration code is " + regcode.Code.String(),
-			IsHTML:  false,
-		})
-		if err != nil {
-			errDelCache := r.regCodeCache.Delete(ctx, username.String())
-			if errDelCache != nil {
-				return nil, errors.Join(err, errDelCache)
-			}
-			return nil, err
+		sendErr := fmt.Errorf("send registration email: %w", err)
+		if deleteErr := r.regCodeCache.Delete(ctx, username.String()); deleteErr != nil {
+			return nil, errors.Join(sendErr, fmt.Errorf("delete registration code: %w", deleteErr))
 		}
-		r.logger.Info("requested registration", "username", username.String())
-		return &RegistrationBeginResponse{
-			Username: username.String(),
-		}, nil
+		return nil, sendErr
 	}
 
-	// Proceed as if email is not yet registered to prevent email enumeration attacks
-	r.logger.Warn("attempted registration via registered credentials", "user", existingCredential.AppUserGUID, "username", username.String())
-	return &RegistrationBeginResponse{
-		Username: username.String(),
-	}, nil
+	r.logger.WithContext(ctx).Info("registration code requested")
+	return response, nil
 }
 
-func randDelay(ctx context.Context) {
+func randomDelay(ctx context.Context) {
 	n, err := rand.Int(rand.Reader, big.NewInt(3))
 	if err != nil {
 		return
 	}
+	timer := time.NewTimer(time.Duration(n.Int64()+1) * time.Second)
+	defer timer.Stop()
 	select {
-	case <-time.After(time.Duration(n.Int64()+1) * time.Second):
+	case <-timer.C:
 	case <-ctx.Done():
 	}
 }

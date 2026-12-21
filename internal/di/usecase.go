@@ -27,7 +27,10 @@ import (
 var UsecaseModule = fx.Module(
 	"usecase",
 	fx.Provide(
-		mail.NewSendEmailUsecase,
+		fx.Annotate(
+			mail.NewSendEmailUsecase,
+			fx.As(new(auth.EmailSender), fx.Self()),
+		),
 		fx.Annotate(
 			auth.NewRegistrationBeginUsecase,
 			fx.As(new(transport.RegistrationBeginUsecase), fx.Self()),

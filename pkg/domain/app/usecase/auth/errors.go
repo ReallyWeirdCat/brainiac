@@ -21,7 +21,7 @@ import domerr "github.com/ReallyWeirdCat/brainiac/pkg/domain/errors"
 
 var (
 	ErrRegistrationDisabled = domerr.NewDomainError("registration is disabled", nil).WithType(domerr.Forbidden)
-	ErrCodeAlreadySent      = domerr.NewDomainError("code has already be sent", nil).WithType(domerr.LimitExceeded)
+	ErrCodeAlreadySent      = domerr.NewDomainError("code has already been sent", nil).WithType(domerr.LimitExceeded)
 	ErrEmailRequired        = domerr.NewDomainError("provider requires email for registration", nil).WithType(domerr.Validation)
 	ErrUsernameTaken        = domerr.NewDomainError("username taken", nil).WithType(domerr.Conflict)
 )
