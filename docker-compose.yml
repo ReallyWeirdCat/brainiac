@@ -1,6 +1,10 @@
 services:
   app:
-    build: .
+    build:
+      context: .
+      # BuildKit normally creates a bridge network for build steps. Some
+      # rootless/sandboxed Docker hosts cannot create the required veth pairs.
+      network: host
     restart: unless-stopped
     ports:
       - "8080:8080"
@@ -11,6 +15,15 @@ services:
       SERVER_ADDR: ":8080"
       STORAGE_ROOT: /data/storage
       SECURITY_JWT_SECRET: ${SECURITY_JWT_SECRET:-change-me-in-production-at-least-32-chars}
+      REGISTRATION_ENABLE: "true"
+      SMTP_ENABLE: "true"
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_USERNAME: ""
+      SMTP_PASSWORD: ""
+      SMTP_USE_TLS: "false"
+      SMTP_FROM: no-reply@brainiac.local
+      SMTP_TIMEOUT: 10s
     volumes:
       - storage:/data/storage
     depends_on:
@@ -18,6 +31,33 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      mailpit:
+        condition: service_started
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "8025:8025"
+
+  migrate:
+    image: postgres:16-alpine
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGUSER: brainiac
+      PGPASSWORD: brainiac
+      PGDATABASE: brainiac
+    volumes:
+      - ./internal/infrastructure/database/postgres/migrate.sh:/migrate.sh:ro
+      - ./internal/infrastructure/database/postgres/migrations:/migrations:ro
+    entrypoint: ["sh", "/migrate.sh"]
 
   postgres:
     image: postgres:16-alpine

@@ -108,9 +108,10 @@ Full stack in Docker (PostgreSQL and Redis run inside the Compose network):
 
 ```sh
 docker compose up --build -d
-docker compose exec -T postgres psql -U brainiac -d brainiac \
-  -v ON_ERROR_STOP=1 < internal/infrastructure/database/postgres/migrations/0001_initial.sql
 ```
+
+Compose enables registration and routes auth emails to Mailpit. Open
+`http://localhost:8025` to read confirmation and password-reset codes.
 
 Native process (PostgreSQL and, if `CACHE_IN_MEMORY=false`, Redis must already be reachable):
 
@@ -146,7 +147,7 @@ Common optional variables:
 
 ## Database and migrations
 
-Migrations are plain SQL files in `internal/infrastructure/database/postgres/migrations` and are not applied automatically by the app or `docker-compose.yml`. Apply each new file once, in filename order:
+Migrations are plain SQL files in `internal/infrastructure/database/postgres/migrations`. The Compose stack runs them through the one-shot `migrate` service before the app starts, tracking applied files in `schema_migrations`. For a native run, apply each new file once, in filename order:
 
 ```sh
 psql "$DATABASE_URI" -v ON_ERROR_STOP=1 \
