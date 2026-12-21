@@ -265,7 +265,7 @@ CREATE TABLE chat (
 -- 16. teacher_group
 CREATE TABLE teacher_group (
     guid UUID PRIMARY KEY,
-    teacher_guid UUID NOT NULL REFERENCES teacher(guid),
+    teacher_guid UUID NOT NULL REFERENCES teacher(app_user_guid),
     student_group_guid UUID NOT NULL REFERENCES student_group(guid),
     active_since TIMESTAMPTZ NULL,
     manage_attendance BOOLEAN NOT NULL DEFAULT true,
@@ -530,7 +530,7 @@ CREATE TABLE item (
 -- 32. inventory_slot
 CREATE TABLE inventory_slot (
     guid UUID PRIMARY KEY,
-    inventory_guid UUID NOT NULL REFERENCES inventory(guid),
+    inventory_guid UUID NOT NULL REFERENCES inventory(app_user_guid),
     item_guid UUID NOT NULL REFERENCES item(guid),
     amount SMALLINT NOT NULL DEFAULT 1,
     amount_in_exchange SMALLINT NOT NULL DEFAULT 0,

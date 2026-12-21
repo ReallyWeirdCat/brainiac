@@ -110,12 +110,30 @@ func TestAppConfigValidateSMTP(t *testing.T) {
 			configure: enableSMTP,
 		},
 		{
+			name: "valid without authentication",
+			configure: func(cfg *AppConfig) {
+				enableSMTP(cfg)
+				cfg.SMTP.Username = ""
+				cfg.SMTP.Password = ""
+				cfg.SMTP.UseTLS = false
+				cfg.SMTP.Port = 1025
+			},
+		},
+		{
 			name: "missing password",
 			configure: func(cfg *AppConfig) {
 				enableSMTP(cfg)
 				cfg.SMTP.Password = ""
 			},
 			wantErr: "SMTP password not specified",
+		},
+		{
+			name: "missing username",
+			configure: func(cfg *AppConfig) {
+				enableSMTP(cfg)
+				cfg.SMTP.Username = ""
+			},
+			wantErr: "SMTP username not specified",
 		},
 		{
 			name: "authentication without TLS",

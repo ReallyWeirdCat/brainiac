@@ -118,13 +118,13 @@ func (a *AppConfig) Validate() error {
 		if a.SMTP.Port == 0 {
 			errs = append(errs, errors.New("SMTP port not specified"))
 		}
-		if a.SMTP.Username == "" {
-			errs = append(errs, errors.New("SMTP username not specified"))
-		}
-		if a.SMTP.Password == "" {
+		if a.SMTP.Username != "" && a.SMTP.Password == "" {
 			errs = append(errs, errors.New("SMTP password not specified"))
 		}
-		if a.SMTP.Username != "" && !a.SMTP.UseTLS && a.SMTP.Port != 465 {
+		if a.SMTP.Username == "" && a.SMTP.Password != "" {
+			errs = append(errs, errors.New("SMTP username not specified"))
+		}
+		if (a.SMTP.Username != "" || a.SMTP.Password != "") && !a.SMTP.UseTLS && a.SMTP.Port != 465 {
 			errs = append(errs, errors.New("SMTP authentication requires TLS"))
 		}
 		if a.SMTP.From == "" {
