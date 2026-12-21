@@ -28,6 +28,19 @@ import (
 func NewRouter(logger ports.Logger, auth *AuthHandler) http.Handler {
 	apiMux := http.NewServeMux()
 	apiMux.Handle("POST /api/v1/auth/registration/begin", http.HandlerFunc(auth.handleRegistrationBegin))
+	apiMux.Handle("POST /api/v1/auth/registration/finish", http.HandlerFunc(auth.handleRegistrationFinish))
+	apiMux.Handle("POST /api/v1/auth/login", http.HandlerFunc(auth.handleLogin))
+	apiMux.Handle("POST /api/v1/auth/totp/confirm", http.HandlerFunc(auth.handleConfirmTOTP))
+	apiMux.Handle("POST /api/v1/auth/refresh", http.HandlerFunc(auth.handleRefresh))
+	apiMux.Handle("POST /api/v1/auth/password/reset/begin", http.HandlerFunc(auth.handlePasswordResetBegin))
+	apiMux.Handle("POST /api/v1/auth/password/reset/finish", http.HandlerFunc(auth.handlePasswordResetFinish))
+
+	authenticate := requireSession(auth.deps.Authenticator, logger)
+	apiMux.Handle("POST /api/v1/auth/logout", authenticate(http.HandlerFunc(auth.handleLogout)))
+	apiMux.Handle("GET /api/v1/auth/session", authenticate(http.HandlerFunc(auth.handleSession)))
+	apiMux.Handle("POST /api/v1/auth/totp/setup", authenticate(http.HandlerFunc(auth.handleTOTPSetup)))
+	apiMux.Handle("POST /api/v1/auth/totp/enable", authenticate(http.HandlerFunc(auth.handleTOTPEnable)))
+	apiMux.Handle("POST /api/v1/auth/password/change", authenticate(http.HandlerFunc(auth.handlePasswordChange)))
 
 	api := chain(apiMux,
 		requestIDMiddleware,

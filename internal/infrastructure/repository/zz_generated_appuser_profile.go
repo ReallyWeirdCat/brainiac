@@ -41,7 +41,7 @@ func (r *pgAppUserProfileRepo) Create(ctx context.Context, obj *entity.AppUserPr
 		EditingLockedAt:   obj.EditingLockedAt,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.AppUserProfile(m)), nil
 }
@@ -60,7 +60,7 @@ func (r *pgAppUserProfileRepo) Save(ctx context.Context, obj *entity.AppUserProf
 		EditingLockedAt:   obj.EditingLockedAt,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.AppUserProfile(m)), nil
 }
@@ -79,7 +79,7 @@ func (r *pgAppUserProfileRepo) Update(ctx context.Context, obj *entity.AppUserPr
 		EditingLockedAt:   obj.EditingLockedAt,
 	})
 	if err != nil {
-		return nil, MapNotFound(err)
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.AppUserProfile(m)), nil
 }

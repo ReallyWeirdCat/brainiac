@@ -110,6 +110,22 @@ func (q *Queries) DeleteAppUserSession(ctx context.Context, guid valueobject.GUI
 	return err
 }
 
+const deleteAppUserSessionsByAppUserGUID = `-- name: DeleteAppUserSessionsByAppUserGUID :exec
+UPDATE app_user_session
+SET deleted_at = now()
+WHERE app_user_guid = $1 AND deleted_at IS NULL
+`
+
+// DeleteAppUserSessionsByAppUserGUID
+//
+//	UPDATE app_user_session
+//	SET deleted_at = now()
+//	WHERE app_user_guid = $1 AND deleted_at IS NULL
+func (q *Queries) DeleteAppUserSessionsByAppUserGUID(ctx context.Context, appUserGuid valueobject.GUID) error {
+	_, err := q.db.Exec(ctx, deleteAppUserSessionsByAppUserGUID, appUserGuid)
+	return err
+}
+
 const existsAppUserSession = `-- name: ExistsAppUserSession :one
 SELECT EXISTS (
     SELECT 1

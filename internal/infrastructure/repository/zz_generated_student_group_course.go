@@ -36,7 +36,7 @@ func (r *pgStudentGroupCourseRepo) Create(ctx context.Context, obj *entity.Stude
 		CloseSubmissions: obj.CloseSubmissions,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.StudentGroupCourse(m)), nil
 }
@@ -50,7 +50,7 @@ func (r *pgStudentGroupCourseRepo) Save(ctx context.Context, obj *entity.Student
 		CloseSubmissions: obj.CloseSubmissions,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.StudentGroupCourse(m)), nil
 }
@@ -64,7 +64,7 @@ func (r *pgStudentGroupCourseRepo) Update(ctx context.Context, obj *entity.Stude
 		CloseSubmissions: obj.CloseSubmissions,
 	})
 	if err != nil {
-		return nil, MapNotFound(err)
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.StudentGroupCourse(m)), nil
 }

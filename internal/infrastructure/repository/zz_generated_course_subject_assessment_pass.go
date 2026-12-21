@@ -38,7 +38,7 @@ func (r *pgCourseSubjectAssessmentPassRepo) Create(ctx context.Context, obj *ent
 		ExpireAt:                    obj.ExpireAt,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.CourseSubjectAssessmentPass(m)), nil
 }
@@ -54,7 +54,7 @@ func (r *pgCourseSubjectAssessmentPassRepo) Save(ctx context.Context, obj *entit
 		ExpireAt:                    obj.ExpireAt,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.CourseSubjectAssessmentPass(m)), nil
 }
@@ -70,7 +70,7 @@ func (r *pgCourseSubjectAssessmentPassRepo) Update(ctx context.Context, obj *ent
 		ExpireAt:                    obj.ExpireAt,
 	})
 	if err != nil {
-		return nil, MapNotFound(err)
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.CourseSubjectAssessmentPass(m)), nil
 }

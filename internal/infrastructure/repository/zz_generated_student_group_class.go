@@ -43,7 +43,7 @@ func (r *pgStudentGroupClassRepo) Create(ctx context.Context, obj *entity.Studen
 		ClassType:                     obj.ClassType,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.StudentGroupClass(m)), nil
 }
@@ -64,7 +64,7 @@ func (r *pgStudentGroupClassRepo) Save(ctx context.Context, obj *entity.StudentG
 		ClassType:                     obj.ClassType,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.StudentGroupClass(m)), nil
 }
@@ -85,7 +85,7 @@ func (r *pgStudentGroupClassRepo) Update(ctx context.Context, obj *entity.Studen
 		ClassType:                     obj.ClassType,
 	})
 	if err != nil {
-		return nil, MapNotFound(err)
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.StudentGroupClass(m)), nil
 }

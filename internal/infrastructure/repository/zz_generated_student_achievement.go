@@ -34,7 +34,7 @@ func (r *pgStudentAchievementRepo) Create(ctx context.Context, obj *entity.Stude
 		AchievementGUID: obj.AchievementGUID,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.StudentAchievement(m)), nil
 }
@@ -46,7 +46,7 @@ func (r *pgStudentAchievementRepo) Save(ctx context.Context, obj *entity.Student
 		AchievementGUID: obj.AchievementGUID,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.StudentAchievement(m)), nil
 }
@@ -58,7 +58,7 @@ func (r *pgStudentAchievementRepo) Update(ctx context.Context, obj *entity.Stude
 		AchievementGUID: obj.AchievementGUID,
 	})
 	if err != nil {
-		return nil, MapNotFound(err)
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.StudentAchievement(m)), nil
 }

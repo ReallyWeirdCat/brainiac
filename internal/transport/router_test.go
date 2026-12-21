@@ -29,7 +29,7 @@ import (
 
 func newTestRouter(fake *fakeRegistrationBeginUsecase) http.Handler {
 	logger := &captureLogger{}
-	return NewRouter(logger, NewAuthHandler(logger, fake))
+	return NewRouter(logger, NewAuthHandler(logger, AuthHandlerDeps{RegistrationBegin: fake}))
 }
 
 func TestRouterHealth(t *testing.T) {

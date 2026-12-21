@@ -37,7 +37,7 @@ func (r *pgCourseRepo) Create(ctx context.Context, obj *entity.Course) (*entity.
 		PublishedAt:     obj.PublishedAt,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.Course(m)), nil
 }
@@ -52,7 +52,7 @@ func (r *pgCourseRepo) Save(ctx context.Context, obj *entity.Course) (*entity.Co
 		PublishedAt:     obj.PublishedAt,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.Course(m)), nil
 }
@@ -67,7 +67,7 @@ func (r *pgCourseRepo) Update(ctx context.Context, obj *entity.Course) (*entity.
 		PublishedAt:     obj.PublishedAt,
 	})
 	if err != nil {
-		return nil, MapNotFound(err)
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.Course(m)), nil
 }

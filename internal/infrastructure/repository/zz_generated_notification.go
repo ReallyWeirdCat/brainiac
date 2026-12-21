@@ -40,7 +40,7 @@ func (r *pgNotificationRepo) Create(ctx context.Context, obj *entity.Notificatio
 		ExpireAt:    obj.ExpireAt,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.Notification(m)), nil
 }
@@ -58,7 +58,7 @@ func (r *pgNotificationRepo) Save(ctx context.Context, obj *entity.Notification)
 		ExpireAt:    obj.ExpireAt,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.Notification(m)), nil
 }
@@ -76,7 +76,7 @@ func (r *pgNotificationRepo) Update(ctx context.Context, obj *entity.Notificatio
 		ExpireAt:    obj.ExpireAt,
 	})
 	if err != nil {
-		return nil, MapNotFound(err)
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.Notification(m)), nil
 }

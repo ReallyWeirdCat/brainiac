@@ -46,7 +46,7 @@ func (r *pgRegistrationInviteRepo) Create(ctx context.Context, obj *entity.Regis
 		UsedAt:               obj.UsedAt,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.RegistrationInvite(m)), nil
 }
@@ -70,7 +70,7 @@ func (r *pgRegistrationInviteRepo) Save(ctx context.Context, obj *entity.Registr
 		UsedAt:               obj.UsedAt,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.RegistrationInvite(m)), nil
 }
@@ -94,7 +94,7 @@ func (r *pgRegistrationInviteRepo) Update(ctx context.Context, obj *entity.Regis
 		UsedAt:               obj.UsedAt,
 	})
 	if err != nil {
-		return nil, MapNotFound(err)
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.RegistrationInvite(m)), nil
 }

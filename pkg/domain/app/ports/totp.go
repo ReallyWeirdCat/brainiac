@@ -15,18 +15,13 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-package auth
+package ports
 
 import "time"
 
-const (
-	ScopeSessionAccess  = "brainiac:session:access"
-	ScopeSessionRefresh = "brainiac:session:refresh"
-	ScopeTOTPConfirm    = "brainiac:totp:confirm"
-)
-
-const (
-	AccessTokenTTL  = 15 * time.Minute
-	RefreshTokenTTL = 30 * 24 * time.Hour
-	TOTPTokenTTL    = 5 * time.Minute
-)
+type TOTPProvider interface {
+	GenerateSecret() (string, error)
+	// Validate returns the start of the matched time step when code is valid.
+	Validate(secret, code string) (time.Time, bool, error)
+	ProvisioningURI(issuer, account, secret string) string
+}

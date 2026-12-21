@@ -23,6 +23,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/ReallyWeirdCat/brainiac/pkg/domain/config"
 	"go.yaml.in/yaml/v3"
@@ -54,12 +55,14 @@ func TestNewViperConfig_Get_LoadsFromFile(t *testing.T) {
 registration:
   enable: true
   require_email: true
+  code_ttl: 5m
 login:
   enforce_email: true
 security:
   jwt:
     secret: "0123456789abcdef0123456789abcdef"
   passwords:
+    reset_code_ttl: 5m
     compromised:
       check_compromised_passwords: true
       compromised_passwords_file_path: "/path/to/file"
@@ -86,11 +89,17 @@ database:
 	if !cfg.Registration.RequireEmail {
 		t.Error("expected Registration.RequireEmail true")
 	}
+	if cfg.Registration.CodeTTL != 5*time.Minute {
+		t.Errorf("expected Registration.CodeTTL 5m, got %v", cfg.Registration.CodeTTL)
+	}
 	if !cfg.Login.EnforceEmail {
 		t.Error("expected Login.EnforceEmail true")
 	}
 	if !cfg.Security.Passwords.Compromised.CheckPasswords {
 		t.Error("expected CheckPasswords true")
+	}
+	if cfg.Security.Passwords.ResetCodeTTL != 5*time.Minute {
+		t.Errorf("expected ResetCodeTTL 5m, got %v", cfg.Security.Passwords.ResetCodeTTL)
 	}
 	if cfg.Security.Passwords.Compromised.FilePath != "/path/to/file" {
 		t.Errorf("expected FilePath /path/to/file, got %s", cfg.Security.Passwords.Compromised.FilePath)

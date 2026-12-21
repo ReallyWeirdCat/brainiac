@@ -36,7 +36,7 @@ func (r *pgAppUserSuspensionRepo) Create(ctx context.Context, obj *entity.AppUse
 		ExpiredAt:   obj.ExpiredAt,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.AppUserSuspension(m)), nil
 }
@@ -50,7 +50,7 @@ func (r *pgAppUserSuspensionRepo) Save(ctx context.Context, obj *entity.AppUserS
 		ExpiredAt:   obj.ExpiredAt,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.AppUserSuspension(m)), nil
 }
@@ -64,7 +64,7 @@ func (r *pgAppUserSuspensionRepo) Update(ctx context.Context, obj *entity.AppUse
 		ExpiredAt:   obj.ExpiredAt,
 	})
 	if err != nil {
-		return nil, MapNotFound(err)
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.AppUserSuspension(m)), nil
 }

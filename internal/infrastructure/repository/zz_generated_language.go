@@ -38,7 +38,7 @@ func (r *pgLanguageRepo) Create(ctx context.Context, obj *entity.Language) (*ent
 		IsBeta:       obj.IsBeta,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.Language(m)), nil
 }
@@ -54,7 +54,7 @@ func (r *pgLanguageRepo) Save(ctx context.Context, obj *entity.Language) (*entit
 		IsBeta:       obj.IsBeta,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.Language(m)), nil
 }
@@ -70,7 +70,7 @@ func (r *pgLanguageRepo) Update(ctx context.Context, obj *entity.Language) (*ent
 		IsBeta:       obj.IsBeta,
 	})
 	if err != nil {
-		return nil, MapNotFound(err)
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.Language(m)), nil
 }

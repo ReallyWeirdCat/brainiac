@@ -41,7 +41,7 @@ func (r *pgAchievementRepo) Create(ctx context.Context, obj *entity.Achievement)
 		PublishedAt:      obj.PublishedAt,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.Achievement(m)), nil
 }
@@ -60,7 +60,7 @@ func (r *pgAchievementRepo) Save(ctx context.Context, obj *entity.Achievement) (
 		PublishedAt:      obj.PublishedAt,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.Achievement(m)), nil
 }
@@ -79,7 +79,7 @@ func (r *pgAchievementRepo) Update(ctx context.Context, obj *entity.Achievement)
 		PublishedAt:      obj.PublishedAt,
 	})
 	if err != nil {
-		return nil, MapNotFound(err)
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.Achievement(m)), nil
 }

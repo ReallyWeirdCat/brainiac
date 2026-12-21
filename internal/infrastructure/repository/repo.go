@@ -22,6 +22,7 @@ import (
 
 	repo "github.com/ReallyWeirdCat/brainiac/pkg/domain/repository"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // MapNotFound translates a pgx "no rows" error into the domain not-found error.
@@ -29,6 +30,22 @@ import (
 func MapNotFound(err error) error {
 	if errors.Is(err, pgx.ErrNoRows) {
 		return repo.ErrEntityNotFound.FromError(err)
+	}
+	return err
+}
+
+// MapWriteError translates common write errors into domain errors: missing
+// rows into not-found and unique violations into conflict.
+func MapWriteError(err error) error {
+	if err == nil {
+		return nil
+	}
+	if errors.Is(err, pgx.ErrNoRows) {
+		return repo.ErrEntityNotFound.FromError(err)
+	}
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+		return repo.ErrEntityConflict.FromError(err)
 	}
 	return err
 }

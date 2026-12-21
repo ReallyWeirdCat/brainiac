@@ -34,7 +34,7 @@ func (r *pgAppUserRepo) Create(ctx context.Context, obj *entity.AppUser) (*entit
 		ActivatedAt: obj.ActivatedAt,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.AppUser(m)), nil
 }
@@ -46,7 +46,7 @@ func (r *pgAppUserRepo) Save(ctx context.Context, obj *entity.AppUser) (*entity.
 		ActivatedAt: obj.ActivatedAt,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.AppUser(m)), nil
 }
@@ -58,7 +58,7 @@ func (r *pgAppUserRepo) Update(ctx context.Context, obj *entity.AppUser) (*entit
 		ActivatedAt: obj.ActivatedAt,
 	})
 	if err != nil {
-		return nil, MapNotFound(err)
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.AppUser(m)), nil
 }

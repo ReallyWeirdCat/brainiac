@@ -170,3 +170,8 @@ SELECT DISTINCT app_user_guid
 FROM app_user_session
 WHERE (last_ipv4 = $1 OR last_ipv6 = $1)
   AND deleted_at IS NULL;
+
+-- name: DeleteAppUserSessionsByAppUserGUID :exec
+UPDATE app_user_session
+SET deleted_at = now()
+WHERE app_user_guid = $1 AND deleted_at IS NULL;

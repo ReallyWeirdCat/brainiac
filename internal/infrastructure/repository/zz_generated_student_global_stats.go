@@ -48,7 +48,7 @@ func (r *pgStudentGlobalStatsRepo) Create(ctx context.Context, obj *entity.Stude
 		MessagesSent:          obj.MessagesSent,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.StudentGlobalStats(m)), nil
 }
@@ -74,7 +74,7 @@ func (r *pgStudentGlobalStatsRepo) Save(ctx context.Context, obj *entity.Student
 		MessagesSent:          obj.MessagesSent,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.StudentGlobalStats(m)), nil
 }
@@ -100,7 +100,7 @@ func (r *pgStudentGlobalStatsRepo) Update(ctx context.Context, obj *entity.Stude
 		MessagesSent:          obj.MessagesSent,
 	})
 	if err != nil {
-		return nil, MapNotFound(err)
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.StudentGlobalStats(m)), nil
 }

@@ -42,7 +42,7 @@ func (r *pgMessageRepo) Create(ctx context.Context, obj *entity.Message) (*entit
 		ExpireAt:       obj.ExpireAt,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.Message(m)), nil
 }
@@ -62,7 +62,7 @@ func (r *pgMessageRepo) Save(ctx context.Context, obj *entity.Message) (*entity.
 		ExpireAt:       obj.ExpireAt,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.Message(m)), nil
 }
@@ -82,7 +82,7 @@ func (r *pgMessageRepo) Update(ctx context.Context, obj *entity.Message) (*entit
 		ExpireAt:       obj.ExpireAt,
 	})
 	if err != nil {
-		return nil, MapNotFound(err)
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.Message(m)), nil
 }

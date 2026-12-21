@@ -23,4 +23,5 @@ import (
 
 var (
 	ErrEntityNotFound = domerr.NewDomainError("entity not found or does not exist", nil).WithType(domerr.NotFound)
+	ErrEntityConflict = domerr.NewDomainError("entity already exists", nil).WithType(domerr.Conflict)
 )

@@ -38,7 +38,7 @@ func (r *pgStudentGroupMemberRepo) Create(ctx context.Context, obj *entity.Stude
 		TeamResponsibilities: obj.TeamResponsibilities,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.StudentGroupMember(m)), nil
 }
@@ -54,7 +54,7 @@ func (r *pgStudentGroupMemberRepo) Save(ctx context.Context, obj *entity.Student
 		TeamResponsibilities: obj.TeamResponsibilities,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.StudentGroupMember(m)), nil
 }
@@ -70,7 +70,7 @@ func (r *pgStudentGroupMemberRepo) Update(ctx context.Context, obj *entity.Stude
 		TeamResponsibilities: obj.TeamResponsibilities,
 	})
 	if err != nil {
-		return nil, MapNotFound(err)
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.StudentGroupMember(m)), nil
 }

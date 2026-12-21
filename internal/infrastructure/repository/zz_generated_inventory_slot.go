@@ -37,7 +37,7 @@ func (r *pgInventorySlotRepo) Create(ctx context.Context, obj *entity.InventoryS
 		ExpireAt:         obj.ExpireAt,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.InventorySlot(m)), nil
 }
@@ -52,7 +52,7 @@ func (r *pgInventorySlotRepo) Save(ctx context.Context, obj *entity.InventorySlo
 		ExpireAt:         obj.ExpireAt,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.InventorySlot(m)), nil
 }
@@ -67,7 +67,7 @@ func (r *pgInventorySlotRepo) Update(ctx context.Context, obj *entity.InventoryS
 		ExpireAt:         obj.ExpireAt,
 	})
 	if err != nil {
-		return nil, MapNotFound(err)
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.InventorySlot(m)), nil
 }

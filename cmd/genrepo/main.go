@@ -289,11 +289,7 @@ func render(s entitySpec) ([]byte, error) {
 		}
 		b.WriteString("\t})\n")
 		b.WriteString("\tif err != nil {\n")
-		if op == "Update" {
-			b.WriteString("\t\treturn nil, MapNotFound(err)\n")
-		} else {
-			b.WriteString("\t\treturn nil, err\n")
-		}
+		b.WriteString("\t\treturn nil, MapWriteError(err)\n")
 		b.WriteString("\t}\n")
 		fmt.Fprintf(&b, "\treturn ptr(entity.%s(m)), nil\n}\n\n", s.Name)
 	}

@@ -39,7 +39,7 @@ func (r *pgChatMemberRepo) Create(ctx context.Context, obj *entity.ChatMember) (
 		SeenAt:         obj.SeenAt,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.ChatMember(m)), nil
 }
@@ -56,7 +56,7 @@ func (r *pgChatMemberRepo) Save(ctx context.Context, obj *entity.ChatMember) (*e
 		SeenAt:         obj.SeenAt,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.ChatMember(m)), nil
 }
@@ -73,7 +73,7 @@ func (r *pgChatMemberRepo) Update(ctx context.Context, obj *entity.ChatMember) (
 		SeenAt:         obj.SeenAt,
 	})
 	if err != nil {
-		return nil, MapNotFound(err)
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.ChatMember(m)), nil
 }

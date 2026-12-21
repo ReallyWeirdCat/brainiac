@@ -82,6 +82,42 @@ func (q *Queries) DeleteAppUserSuspension(ctx context.Context, guid valueobject.
 	return err
 }
 
+const getActiveAppUserSuspensionByAppUserGUID = `-- name: GetActiveAppUserSuspensionByAppUserGUID :one
+SELECT guid, app_user_guid, reason, expire_at, expired_at, created_at, deleted_at
+FROM app_user_suspension
+WHERE app_user_guid = $1
+  AND deleted_at IS NULL
+  AND expired_at IS NULL
+  AND (expire_at IS NULL OR expire_at > now())
+ORDER BY created_at DESC
+LIMIT 1
+`
+
+// GetActiveAppUserSuspensionByAppUserGUID
+//
+//	SELECT guid, app_user_guid, reason, expire_at, expired_at, created_at, deleted_at
+//	FROM app_user_suspension
+//	WHERE app_user_guid = $1
+//	  AND deleted_at IS NULL
+//	  AND expired_at IS NULL
+//	  AND (expire_at IS NULL OR expire_at > now())
+//	ORDER BY created_at DESC
+//	LIMIT 1
+func (q *Queries) GetActiveAppUserSuspensionByAppUserGUID(ctx context.Context, appUserGuid valueobject.GUID) (AppUserSuspension, error) {
+	row := q.db.QueryRow(ctx, getActiveAppUserSuspensionByAppUserGUID, appUserGuid)
+	var i AppUserSuspension
+	err := row.Scan(
+		&i.GUID,
+		&i.AppUserGUID,
+		&i.Reason,
+		&i.ExpireAt,
+		&i.ExpiredAt,
+		&i.CreatedAt,
+		&i.DeletedAt,
+	)
+	return i, err
+}
+
 const getAppUserSuspension = `-- name: GetAppUserSuspension :one
 SELECT guid, app_user_guid, reason, expire_at, expired_at, created_at, deleted_at
 FROM app_user_suspension

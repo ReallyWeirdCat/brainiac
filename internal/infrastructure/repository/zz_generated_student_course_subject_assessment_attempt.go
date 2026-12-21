@@ -38,7 +38,7 @@ func (r *pgStudentCourseSubjectAssessmentAttemptRepo) Create(ctx context.Context
 		Answers:                     obj.Answers,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.StudentCourseSubjectAssessmentAttempt(m)), nil
 }
@@ -54,7 +54,7 @@ func (r *pgStudentCourseSubjectAssessmentAttemptRepo) Save(ctx context.Context, 
 		Answers:                     obj.Answers,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.StudentCourseSubjectAssessmentAttempt(m)), nil
 }
@@ -70,7 +70,7 @@ func (r *pgStudentCourseSubjectAssessmentAttemptRepo) Update(ctx context.Context
 		Answers:                     obj.Answers,
 	})
 	if err != nil {
-		return nil, MapNotFound(err)
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.StudentCourseSubjectAssessmentAttempt(m)), nil
 }

@@ -38,7 +38,7 @@ func (r *pgAppUserSessionRepo) Create(ctx context.Context, obj *entity.AppUserSe
 		ExpireAt:    obj.ExpireAt,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.AppUserSession(m)), nil
 }
@@ -54,7 +54,7 @@ func (r *pgAppUserSessionRepo) Save(ctx context.Context, obj *entity.AppUserSess
 		ExpireAt:    obj.ExpireAt,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.AppUserSession(m)), nil
 }
@@ -70,7 +70,7 @@ func (r *pgAppUserSessionRepo) Update(ctx context.Context, obj *entity.AppUserSe
 		ExpireAt:    obj.ExpireAt,
 	})
 	if err != nil {
-		return nil, MapNotFound(err)
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.AppUserSession(m)), nil
 }

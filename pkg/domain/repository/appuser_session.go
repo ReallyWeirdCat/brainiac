@@ -30,4 +30,5 @@ type AppUserSessionRepository interface {
 	GetAllInactiveByUsername(ctx context.Context, username valueobject.Username) ([]*entity.AppUserSession, error)
 	GetAllByLastIP(ctx context.Context, ip string) ([]*entity.AppUserSession, error)
 	GetAllAppUserGUIDsByIP(ctx context.Context, ip string) ([]valueobject.GUID, error)
+	DeleteAllByAppUserGUID(ctx context.Context, appUserGUID valueobject.GUID) error
 }

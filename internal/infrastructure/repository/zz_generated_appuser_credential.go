@@ -34,7 +34,7 @@ func (r *pgAppUserCredentialRepo) Create(ctx context.Context, obj *entity.AppUse
 		PasswordHash: obj.PasswordHash,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.AppUserCredential(m)), nil
 }
@@ -46,7 +46,7 @@ func (r *pgAppUserCredentialRepo) Save(ctx context.Context, obj *entity.AppUserC
 		PasswordHash: obj.PasswordHash,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.AppUserCredential(m)), nil
 }
@@ -58,7 +58,7 @@ func (r *pgAppUserCredentialRepo) Update(ctx context.Context, obj *entity.AppUse
 		PasswordHash: obj.PasswordHash,
 	})
 	if err != nil {
-		return nil, MapNotFound(err)
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.AppUserCredential(m)), nil
 }

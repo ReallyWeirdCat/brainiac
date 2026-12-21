@@ -48,7 +48,7 @@ func (r *pgCourseSubjectAssessmentRepo) Create(ctx context.Context, obj *entity.
 		PublishedAt:          obj.PublishedAt,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.CourseSubjectAssessment(m)), nil
 }
@@ -74,7 +74,7 @@ func (r *pgCourseSubjectAssessmentRepo) Save(ctx context.Context, obj *entity.Co
 		PublishedAt:          obj.PublishedAt,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.CourseSubjectAssessment(m)), nil
 }
@@ -100,7 +100,7 @@ func (r *pgCourseSubjectAssessmentRepo) Update(ctx context.Context, obj *entity.
 		PublishedAt:          obj.PublishedAt,
 	})
 	if err != nil {
-		return nil, MapNotFound(err)
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.CourseSubjectAssessment(m)), nil
 }

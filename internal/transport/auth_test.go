@@ -85,7 +85,7 @@ func TestAuthHandlerRegistrationBegin(t *testing.T) {
 				response: tt.response,
 				err:      tt.usecaseErr,
 			}
-			handler := NewAuthHandler(&captureLogger{}, fake)
+			handler := NewAuthHandler(&captureLogger{}, AuthHandlerDeps{RegistrationBegin: fake})
 
 			request := httptest.NewRequest(http.MethodPost, "/api/v1/auth/registration/begin", strings.NewReader(tt.body))
 			recorder := httptest.NewRecorder()
@@ -124,7 +124,7 @@ func TestAuthHandlerRegistrationBeginMapsRequest(t *testing.T) {
 	fake := &fakeRegistrationBeginUsecase{
 		response: &usecaseauth.RegistrationBeginResponse{Username: "alice"},
 	}
-	handler := NewAuthHandler(&captureLogger{}, fake)
+	handler := NewAuthHandler(&captureLogger{}, AuthHandlerDeps{RegistrationBegin: fake})
 
 	request := httptest.NewRequest(http.MethodPost, "/api/v1/auth/registration/begin",
 		strings.NewReader(`{"username":"alice","email":"alice@example.com","password":"secret"}`))

@@ -34,7 +34,7 @@ func (r *pgTOTPSecretRepo) Create(ctx context.Context, obj *entity.TOTPSecret) (
 		LastUsedAt:   obj.LastUsedAt,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.TOTPSecret(m)), nil
 }
@@ -46,7 +46,7 @@ func (r *pgTOTPSecretRepo) Save(ctx context.Context, obj *entity.TOTPSecret) (*e
 		LastUsedAt:   obj.LastUsedAt,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.TOTPSecret(m)), nil
 }
@@ -58,7 +58,7 @@ func (r *pgTOTPSecretRepo) Update(ctx context.Context, obj *entity.TOTPSecret) (
 		LastUsedAt:   obj.LastUsedAt,
 	})
 	if err != nil {
-		return nil, MapNotFound(err)
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.TOTPSecret(m)), nil
 }

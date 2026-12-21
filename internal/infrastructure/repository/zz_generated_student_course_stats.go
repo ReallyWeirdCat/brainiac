@@ -37,7 +37,7 @@ func (r *pgStudentCourseStatsRepo) Create(ctx context.Context, obj *entity.Stude
 		Meta:        obj.Meta,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.StudentCourseStats(m)), nil
 }
@@ -52,7 +52,7 @@ func (r *pgStudentCourseStatsRepo) Save(ctx context.Context, obj *entity.Student
 		Meta:        obj.Meta,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.StudentCourseStats(m)), nil
 }
@@ -67,7 +67,7 @@ func (r *pgStudentCourseStatsRepo) Update(ctx context.Context, obj *entity.Stude
 		Meta:        obj.Meta,
 	})
 	if err != nil {
-		return nil, MapNotFound(err)
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.StudentCourseStats(m)), nil
 }

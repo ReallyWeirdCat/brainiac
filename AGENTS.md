@@ -142,6 +142,7 @@ Common optional variables:
 - `SMTP_*` — required only when `SMTP_ENABLE=true`.
 - `REGISTRATION_*` and `LOGIN_*`.
 - `SECURITY_PASSWORDS_COMPROMISED_*` — compromised-password checking; a file path is required when enabled.
+- `SECURITY_PASSWORDS_RESET_CODE_TTL` (default `10m`) — password reset code lifetime.
 
 ## Database and migrations
 
@@ -165,14 +166,14 @@ Never edit an applied migration; add a new numbered file. After changing the sch
 
 ## Current HTTP surface
 
-`GET /health`, the embedded SPA and the JSON API under `/api/` are routed today. The API uses stdlib `net/http` middleware for request IDs, access logging, panic recovery and JSON error mapping; errors share the `{"error":{"code","message"}}` envelope. The only API route is `POST /api/v1/auth/registration/begin`. Use cases live in `pkg/domain/app/usecase`, but not every use case is wired in `internal/di/usecase.go`. gRPC and the scheduler are not implemented yet.
+`GET /health`, the embedded SPA and the JSON API under `/api/` are routed today. The API uses stdlib `net/http` middleware for request IDs, access logging, panic recovery and JSON error mapping; errors share the `{"error":{"code","message"}}` envelope. Auth routes cover registration begin/finish, login, TOTP setup/confirm/enable, token refresh, logout, session inspection, password reset begin/finish and password change. Protected routes require a Bearer access token whose persisted session is valid. gRPC and the scheduler are not implemented yet.
 
 ## Conventions
 
 - Avoid reflection-based code. Prefer SQLC and code generation for compile-time safety and performance.
 - Document through readable code and good names. Add comments only where the *why* is not obvious.
 - Every non-generated code file starts with the GPL license header.
-- Return typed domain errors from `pkg/domain/errors` (`Validation`, `NotFound`, `Conflict`, `Forbidden`, `Unauthorized`, ...). Repository adapters translate `pgx.ErrNoRows` with `repository.MapNotFound`; HTTP error mapping lives in `internal/transport/errors.go`.
+- Return typed domain errors from `pkg/domain/errors` (`Validation`, `NotFound`, `Conflict`, `Forbidden`, `Unauthorized`, ...). Repository adapters translate read misses with `repository.MapNotFound` and write failures with `repository.MapWriteError` (including unique violations as `Conflict`); HTTP error mapping lives in `internal/transport/errors.go`.
 - Keep `pkg/domain` free of `internal` imports.
 
 Commits are done strictly in English language in the following format:

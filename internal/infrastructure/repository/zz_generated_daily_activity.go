@@ -39,7 +39,7 @@ func (r *pgDailyActivityRepo) Create(ctx context.Context, obj *entity.DailyActiv
 		PracticesCompleted:   obj.PracticesCompleted,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.DailyActivity(m)), nil
 }
@@ -56,7 +56,7 @@ func (r *pgDailyActivityRepo) Save(ctx context.Context, obj *entity.DailyActivit
 		PracticesCompleted:   obj.PracticesCompleted,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.DailyActivity(m)), nil
 }
@@ -73,7 +73,7 @@ func (r *pgDailyActivityRepo) Update(ctx context.Context, obj *entity.DailyActiv
 		PracticesCompleted:   obj.PracticesCompleted,
 	})
 	if err != nil {
-		return nil, MapNotFound(err)
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.DailyActivity(m)), nil
 }

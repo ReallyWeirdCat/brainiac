@@ -73,6 +73,10 @@ func (r *pgAppUserSessionRepo) GetAllAppUserGUIDsByIP(ctx context.Context, ip st
 	return guids, nil
 }
 
+func (r *pgAppUserSessionRepo) DeleteAllByAppUserGUID(ctx context.Context, appUserGUID valueobject.GUID) error {
+	return r.q.DeleteAppUserSessionsByAppUserGUID(ctx, appUserGUID)
+}
+
 func mapSessionRows(objs []generated.AppUserSession) []*entity.AppUserSession {
 	out := make([]*entity.AppUserSession, 0, len(objs))
 	for i := range objs {

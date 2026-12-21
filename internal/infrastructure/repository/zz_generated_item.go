@@ -46,7 +46,7 @@ func (r *pgItemRepo) Create(ctx context.Context, obj *entity.Item) (*entity.Item
 		PublishedAt:     obj.PublishedAt,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.Item(m)), nil
 }
@@ -70,7 +70,7 @@ func (r *pgItemRepo) Save(ctx context.Context, obj *entity.Item) (*entity.Item, 
 		PublishedAt:     obj.PublishedAt,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.Item(m)), nil
 }
@@ -94,7 +94,7 @@ func (r *pgItemRepo) Update(ctx context.Context, obj *entity.Item) (*entity.Item
 		PublishedAt:     obj.PublishedAt,
 	})
 	if err != nil {
-		return nil, MapNotFound(err)
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.Item(m)), nil
 }

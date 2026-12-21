@@ -33,7 +33,7 @@ func (r *pgInventoryRepo) Create(ctx context.Context, obj *entity.Inventory) (*e
 		MaxSlots:    obj.MaxSlots,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.Inventory(m)), nil
 }
@@ -44,7 +44,7 @@ func (r *pgInventoryRepo) Save(ctx context.Context, obj *entity.Inventory) (*ent
 		MaxSlots:    obj.MaxSlots,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.Inventory(m)), nil
 }
@@ -55,7 +55,7 @@ func (r *pgInventoryRepo) Update(ctx context.Context, obj *entity.Inventory) (*e
 		MaxSlots:    obj.MaxSlots,
 	})
 	if err != nil {
-		return nil, MapNotFound(err)
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.Inventory(m)), nil
 }

@@ -39,7 +39,8 @@ type EmailSender interface {
 
 type RegistrationBeginUsecase struct {
 	uow          ports.UnitOfWorkProvider
-	regCodeCache ports.Cache[entity.RegistrationCode]
+	pendingCache ports.Cache[entity.PendingRegistration]
+	hasher       ports.PasswordHasher
 	pwdChecker   ports.CompromisedPasswordChecker
 	logger       ports.Logger
 	emailSender  EmailSender
@@ -49,7 +50,8 @@ type RegistrationBeginUsecase struct {
 
 func NewRegistrationBeginUsecase(
 	uow ports.UnitOfWorkProvider,
-	regCodeCache ports.Cache[entity.RegistrationCode],
+	pendingCache ports.Cache[entity.PendingRegistration],
+	hasher ports.PasswordHasher,
 	pwdChecker ports.CompromisedPasswordChecker,
 	logger ports.Logger,
 	sendEmailUsecase EmailSender,
@@ -57,7 +59,8 @@ func NewRegistrationBeginUsecase(
 ) *RegistrationBeginUsecase {
 	return &RegistrationBeginUsecase{
 		uow:          uow,
-		regCodeCache: regCodeCache,
+		pendingCache: pendingCache,
+		hasher:       hasher,
 		pwdChecker:   pwdChecker,
 		logger:       logger,
 		emailSender:  sendEmailUsecase,
@@ -124,13 +127,18 @@ func (r *RegistrationBeginUsecase) Execute(ctx context.Context, req Registration
 		return response, nil
 	}
 
-	registrationCode, err := entity.NewRegistrationCode(username)
+	passwordHash, err := r.hasher.Hash(string(password))
+	if err != nil {
+		return nil, fmt.Errorf("hash password: %w", err)
+	}
+
+	pending, err := entity.NewPendingRegistration(username, email, passwordHash, r.config.Registration.CodeTTL)
 	if err != nil {
 		return nil, fmt.Errorf("create registration code: %w", err)
 	}
 
-	ttl := registrationCode.ExpireAt.Sub(registrationCode.CreatedAt)
-	acquired, err := r.regCodeCache.SetNX(ctx, username.String(), registrationCode, ttl)
+	ttl := pending.ExpireAt.Sub(pending.CreatedAt)
+	acquired, err := r.pendingCache.SetNX(ctx, username.String(), pending, ttl)
 	if err != nil {
 		return nil, fmt.Errorf("store registration code: %w", err)
 	}
@@ -141,12 +149,12 @@ func (r *RegistrationBeginUsecase) Execute(ctx context.Context, req Registration
 	_, err = r.emailSender.Execute(ctx, mail.SendEmailRequest{
 		To:      []string{email.String()},
 		Subject: "Brainiac Registration",
-		Body:    "Your registration code is " + registrationCode.Code.String(),
+		Body:    "Your registration code is " + pending.Code.String(),
 		IsHTML:  false,
 	})
 	if err != nil {
 		sendErr := fmt.Errorf("send registration email: %w", err)
-		if deleteErr := r.regCodeCache.Delete(ctx, username.String()); deleteErr != nil {
+		if deleteErr := r.pendingCache.Delete(ctx, username.String()); deleteErr != nil {
 			return nil, errors.Join(sendErr, fmt.Errorf("delete registration code: %w", deleteErr))
 		}
 		return nil, sendErr

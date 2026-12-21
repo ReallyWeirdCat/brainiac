@@ -17,6 +17,21 @@
 
 package repository
 
+import (
+	"context"
+
+	"github.com/ReallyWeirdCat/brainiac/pkg/domain/entity"
+	"github.com/ReallyWeirdCat/brainiac/pkg/domain/valueobject"
+)
+
 // Bespoke AppUserSuspension queries live here — methods on *pgAppUserSuspensionRepo for queries that
 // are not part of the generic Repository[T] contract (GetByX, ExistsByY,
 // GetAllByZ, ...). The generated CRUD methods live in zz_generated_app_user_suspension.go.
+
+func (r *pgAppUserSuspensionRepo) GetActiveByAppUserGUID(ctx context.Context, appUserGUID valueobject.GUID) (*entity.AppUserSuspension, error) {
+	m, err := r.q.GetActiveAppUserSuspensionByAppUserGUID(ctx, appUserGUID)
+	if err != nil {
+		return nil, MapNotFound(err)
+	}
+	return ptr(entity.AppUserSuspension(m)), nil
+}

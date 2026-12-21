@@ -37,7 +37,7 @@ func (r *pgCourseLanguageRepo) Create(ctx context.Context, obj *entity.CourseLan
 		IsNew:                       obj.IsNew,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.CourseLanguage(m)), nil
 }
@@ -52,7 +52,7 @@ func (r *pgCourseLanguageRepo) Save(ctx context.Context, obj *entity.CourseLangu
 		IsNew:                       obj.IsNew,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.CourseLanguage(m)), nil
 }
@@ -67,7 +67,7 @@ func (r *pgCourseLanguageRepo) Update(ctx context.Context, obj *entity.CourseLan
 		IsNew:                       obj.IsNew,
 	})
 	if err != nil {
-		return nil, MapNotFound(err)
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.CourseLanguage(m)), nil
 }

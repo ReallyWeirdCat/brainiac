@@ -49,3 +49,13 @@ SELECT *
 FROM app_user_suspension
 WHERE guid = $1 AND deleted_at IS NULL
 LIMIT 1;
+
+-- name: GetActiveAppUserSuspensionByAppUserGUID :one
+SELECT *
+FROM app_user_suspension
+WHERE app_user_guid = $1
+  AND deleted_at IS NULL
+  AND expired_at IS NULL
+  AND (expire_at IS NULL OR expire_at > now())
+ORDER BY created_at DESC
+LIMIT 1;

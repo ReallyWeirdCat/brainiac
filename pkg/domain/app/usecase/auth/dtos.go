@@ -34,10 +34,17 @@ type RegistrationFinishRequest struct {
 	ConfirmationCode string `json:"confirmation_code"`
 }
 
+type RegistrationFinishResponse struct {
+	GUID     string `json:"guid"`
+	Username string `json:"username"`
+}
+
 // LoginRequest contains credentials for logging in.
 type LoginRequest struct {
-	Username string `json:"username"`
-	Password string `json:"password"`
+	Username  string `json:"username"`
+	Password  string `json:"password"`
+	ClientIP  string `json:"-"`
+	UserAgent string `json:"-"`
 }
 
 // LoginResponse returns user's info and a session token on success login attempt.
@@ -45,19 +52,74 @@ type LoginRequest struct {
 type LoginResponse struct {
 	GUID          string `json:"guid,omitempty"`
 	Username      string `json:"username,omitempty"`
-	Token         string `json:"token,omitempty"`
+	AccessToken   string `json:"access_token,omitempty"`
+	RefreshToken  string `json:"refresh_token,omitempty"`
 	TempTOTPToken string `json:"temp_totp_token,omitempty"`
 	TOTPRequired  bool   `json:"totp_required"`
 }
 
 // ConfirmTOTPRequest is a struct for requesting TOTP confirmation.
 type ConfirmTOTPRequest struct {
-	TOTPCode string `json:"totp_code"`
+	TempTOTPToken string `json:"temp_totp_token"`
+	TOTPCode      string `json:"totp_code"`
+	ClientIP      string `json:"-"`
+	UserAgent     string `json:"-"`
 }
 
 // ConfirmTOTPResponse is a struct representing the response to confirming TOTP.
 type ConfirmTOTPResponse struct {
-	GUID     string `json:"guid"`
-	Username string `json:"username"`
-	Token    string `json:"token"`
+	GUID         string `json:"guid"`
+	Username     string `json:"username"`
+	AccessToken  string `json:"access_token"`
+	RefreshToken string `json:"refresh_token"`
+}
+
+type TOTPSetupRequest struct {
+	UserGUID string `json:"-"`
+}
+
+type TOTPSetupResponse struct {
+	Secret          string `json:"secret"`
+	ProvisioningURI string `json:"provisioning_uri"`
+}
+
+type TOTPEnableRequest struct {
+	UserGUID string `json:"-"`
+	TOTPCode string `json:"totp_code"`
+}
+
+type PasswordResetBeginRequest struct {
+	Email string `json:"email"`
+}
+
+type PasswordResetBeginResponse struct{}
+
+type PasswordResetFinishRequest struct {
+	Email            string `json:"email"`
+	ConfirmationCode string `json:"confirmation_code"`
+	NewPassword      string `json:"new_password"`
+}
+
+type PasswordChangeRequest struct {
+	UserGUID        string `json:"-"`
+	CurrentPassword string `json:"current_password"`
+	NewPassword     string `json:"new_password"`
+}
+
+type RefreshRequest struct {
+	RefreshToken string `json:"refresh_token"`
+}
+
+type RefreshResponse struct {
+	AccessToken string `json:"access_token"`
+}
+
+type AuthenticateRequest struct {
+	AccessToken string `json:"-"`
+}
+
+type SessionPrincipal struct {
+	UserGUID    string `json:"user_guid"`
+	SessionGUID string `json:"session_guid"`
+	Username    string `json:"username"`
 }

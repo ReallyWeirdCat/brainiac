@@ -51,8 +51,15 @@ func (f *fakeUnitOfWorkProvider) New(context.Context) (ports.UnitOfWork, error) 
 
 type fakeUnitOfWork struct {
 	ports.UnitOfWork
-	users       *fakeAppUserRepository
-	credentials *fakeAppUserCredentialRepository
+	users         *fakeAppUserRepository
+	credentials   *fakeAppUserCredentialRepository
+	sessions      *fakeAppUserSessionRepository
+	suspensions   *fakeAppUserSuspensionRepository
+	totpSecrets   *fakeTOTPSecretRepository
+	commitErr     error
+	rollbackErr   error
+	commitCalls   int
+	rollbackCalls int
 }
 
 func (f *fakeUnitOfWork) AppUser() repository.AppUserRepository {
@@ -63,12 +70,41 @@ func (f *fakeUnitOfWork) AppUserCredential() repository.AppUserCredentialReposit
 	return f.credentials
 }
 
+func (f *fakeUnitOfWork) AppUserSession() repository.AppUserSessionRepository {
+	return f.sessions
+}
+
+func (f *fakeUnitOfWork) AppUserSuspension() repository.AppUserSuspensionRepository {
+	return f.suspensions
+}
+
+func (f *fakeUnitOfWork) TOTPSecret() repository.TOTPSecretRepository {
+	return f.totpSecrets
+}
+
+func (f *fakeUnitOfWork) Commit(context.Context) error {
+	f.commitCalls++
+	return f.commitErr
+}
+
+func (f *fakeUnitOfWork) Rollback(context.Context) error {
+	f.rollbackCalls++
+	return f.rollbackErr
+}
+
 type fakeAppUserRepository struct {
 	repository.AppUserRepository
-	exists   bool
-	err      error
-	calls    int
-	username valueobject.Username
+	exists             bool
+	err                error
+	calls              int
+	username           valueobject.Username
+	user               *entity.AppUser
+	getErr             error
+	getCalls           int
+	getByUsernameErr   error
+	getByUsernameCalls int
+	createErr          error
+	createCalls        int
 }
 
 func (f *fakeAppUserRepository) ExistsByUsername(_ context.Context, username valueobject.Username) (bool, error) {
@@ -77,12 +113,44 @@ func (f *fakeAppUserRepository) ExistsByUsername(_ context.Context, username val
 	return f.exists, f.err
 }
 
+func (f *fakeAppUserRepository) Get(_ context.Context, _ valueobject.GUID) (*entity.AppUser, error) {
+	f.getCalls++
+	if f.getErr != nil {
+		return nil, f.getErr
+	}
+	return f.user, nil
+}
+
+func (f *fakeAppUserRepository) GetByUsername(_ context.Context, username valueobject.Username) (*entity.AppUser, error) {
+	f.getByUsernameCalls++
+	f.username = username
+	if f.getByUsernameErr != nil {
+		return nil, f.getByUsernameErr
+	}
+	return f.user, nil
+}
+
+func (f *fakeAppUserRepository) Create(_ context.Context, obj *entity.AppUser) (*entity.AppUser, error) {
+	f.createCalls++
+	if f.createErr != nil {
+		return nil, f.createErr
+	}
+	f.user = obj
+	return obj, nil
+}
+
 type fakeAppUserCredentialRepository struct {
 	repository.AppUserCredentialRepository
-	credential *entity.AppUserCredential
-	err        error
-	calls      int
-	email      valueobject.Email
+	credential  *entity.AppUserCredential
+	err         error
+	calls       int
+	email       valueobject.Email
+	getErr      error
+	getCalls    int
+	createErr   error
+	createCalls int
+	saveErr     error
+	saveCalls   int
 }
 
 func (f *fakeAppUserCredentialRepository) GetByEmail(_ context.Context, email valueobject.Email) (*entity.AppUserCredential, error) {
@@ -91,37 +159,123 @@ func (f *fakeAppUserCredentialRepository) GetByEmail(_ context.Context, email va
 	return f.credential, f.err
 }
 
-type fakeRegistrationCodeCache struct {
-	ports.Cache[entity.RegistrationCode]
+func (f *fakeAppUserCredentialRepository) Get(_ context.Context, _ valueobject.GUID) (*entity.AppUserCredential, error) {
+	f.getCalls++
+	if f.getErr != nil {
+		return nil, f.getErr
+	}
+	return f.credential, nil
+}
+
+func (f *fakeAppUserCredentialRepository) Create(_ context.Context, obj *entity.AppUserCredential) (*entity.AppUserCredential, error) {
+	f.createCalls++
+	if f.createErr != nil {
+		return nil, f.createErr
+	}
+	f.credential = obj
+	return obj, nil
+}
+
+func (f *fakeAppUserCredentialRepository) Save(_ context.Context, obj *entity.AppUserCredential) (*entity.AppUserCredential, error) {
+	f.saveCalls++
+	if f.saveErr != nil {
+		return nil, f.saveErr
+	}
+	f.credential = obj
+	return obj, nil
+}
+
+type fakePendingRegistrationCache struct {
+	ports.Cache[entity.PendingRegistration]
 	acquired    bool
+	stored      map[string]entity.PendingRegistration
+	getErr      error
 	setErr      error
 	deleteErr   error
+	getCalls    int
 	setCalls    int
 	deleteCalls int
 	existsCalls int
 	key         string
-	value       entity.RegistrationCode
+	value       entity.PendingRegistration
 	ttl         time.Duration
 	deleteKey   string
 }
 
-func (f *fakeRegistrationCodeCache) SetNX(_ context.Context, key string, value entity.RegistrationCode, ttl time.Duration) (bool, error) {
+func (f *fakePendingRegistrationCache) Get(_ context.Context, key string) (*entity.PendingRegistration, error) {
+	f.getCalls++
+	if f.getErr != nil {
+		return nil, f.getErr
+	}
+	value, ok := f.stored[key]
+	if !ok {
+		return nil, nil
+	}
+	return &value, nil
+}
+
+func (f *fakePendingRegistrationCache) Set(_ context.Context, key string, value entity.PendingRegistration, ttl time.Duration) error {
+	if f.setErr != nil {
+		return f.setErr
+	}
+	if f.stored == nil {
+		f.stored = make(map[string]entity.PendingRegistration)
+	}
+	f.stored[key] = value
+	f.key = key
+	f.value = value
+	f.ttl = ttl
+	return nil
+}
+
+func (f *fakePendingRegistrationCache) SetNX(_ context.Context, key string, value entity.PendingRegistration, ttl time.Duration) (bool, error) {
 	f.setCalls++
 	f.key = key
 	f.value = value
 	f.ttl = ttl
+	if f.acquired {
+		if f.stored == nil {
+			f.stored = make(map[string]entity.PendingRegistration)
+		}
+		f.stored[key] = value
+	}
 	return f.acquired, f.setErr
 }
 
-func (f *fakeRegistrationCodeCache) Delete(_ context.Context, key string) error {
+func (f *fakePendingRegistrationCache) Delete(_ context.Context, key string) error {
 	f.deleteCalls++
 	f.deleteKey = key
+	delete(f.stored, key)
 	return f.deleteErr
 }
 
-func (f *fakeRegistrationCodeCache) Exists(context.Context, string) (bool, error) {
+func (f *fakePendingRegistrationCache) Exists(context.Context, string) (bool, error) {
 	f.existsCalls++
 	return false, nil
+}
+
+type fakePasswordHasher struct {
+	hash           string
+	hashErr        error
+	compareErr     error
+	hashedPassword string
+	compareCalls   int
+}
+
+func (f *fakePasswordHasher) Hash(password string) (string, error) {
+	f.hashedPassword = password
+	if f.hashErr != nil {
+		return "", f.hashErr
+	}
+	if f.hash == "" {
+		return "hashed-password", nil
+	}
+	return f.hash, nil
+}
+
+func (f *fakePasswordHasher) Compare(string, string) error {
+	f.compareCalls++
+	return f.compareErr
 }
 
 type fakeCompromisedPasswordChecker struct {
@@ -205,7 +359,8 @@ type registrationFixture struct {
 	uowProvider *fakeUnitOfWorkProvider
 	users       *fakeAppUserRepository
 	credentials *fakeAppUserCredentialRepository
-	cache       *fakeRegistrationCodeCache
+	cache       *fakePendingRegistrationCache
+	hasher      *fakePasswordHasher
 	checker     *fakeCompromisedPasswordChecker
 	emailSender *fakeEmailSender
 	logger      *fakeLogger
@@ -217,17 +372,20 @@ func newRegistrationFixture() *registrationFixture {
 	uowProvider := &fakeUnitOfWorkProvider{
 		uow: &fakeUnitOfWork{users: users, credentials: credentials},
 	}
-	cache := &fakeRegistrationCodeCache{acquired: true}
+	cache := &fakePendingRegistrationCache{acquired: true}
+	hasher := &fakePasswordHasher{}
 	checker := &fakeCompromisedPasswordChecker{}
 	emailSender := &fakeEmailSender{}
 	logger := &fakeLogger{}
 
 	cfg := config.AppConfig{}
 	cfg.Registration.Enable = true
+	cfg.Registration.CodeTTL = 5 * time.Minute
 
 	usecase := NewRegistrationBeginUsecase(
 		uowProvider,
 		cache,
+		hasher,
 		checker,
 		logger,
 		emailSender,
@@ -241,6 +399,7 @@ func newRegistrationFixture() *registrationFixture {
 		users:       users,
 		credentials: credentials,
 		cache:       cache,
+		hasher:      hasher,
 		checker:     checker,
 		emailSender: emailSender,
 		logger:      logger,
@@ -279,8 +438,17 @@ func TestRegistrationBeginSuccess(t *testing.T) {
 	if f.cache.key != "alice" {
 		t.Errorf("cache key = %q, want alice", f.cache.key)
 	}
-	if f.cache.ttl <= 0 || f.cache.ttl > 10*time.Minute {
-		t.Errorf("cache ttl = %v, want within (0, 10m]", f.cache.ttl)
+	if f.cache.ttl != 5*time.Minute {
+		t.Errorf("cache ttl = %v, want 5m", f.cache.ttl)
+	}
+	if f.cache.value.Email.String() != "alice@example.com" {
+		t.Errorf("pending email = %q, want alice@example.com", f.cache.value.Email)
+	}
+	if f.cache.value.PasswordHash == "" {
+		t.Error("pending registration does not contain a password hash")
+	}
+	if f.hasher.hashedPassword != "Abcdef1!" {
+		t.Errorf("hasher received %q, want the raw password once", f.hasher.hashedPassword)
 	}
 	if f.emailSender.calls != 1 {
 		t.Fatalf("email calls = %d, want 1", f.emailSender.calls)

@@ -40,7 +40,7 @@ func (r *pgTeacherGroupRepo) Create(ctx context.Context, obj *entity.TeacherGrou
 		TeacherUntil:       obj.TeacherUntil,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.TeacherGroup(m)), nil
 }
@@ -58,7 +58,7 @@ func (r *pgTeacherGroupRepo) Save(ctx context.Context, obj *entity.TeacherGroup)
 		TeacherUntil:       obj.TeacherUntil,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.TeacherGroup(m)), nil
 }
@@ -76,7 +76,7 @@ func (r *pgTeacherGroupRepo) Update(ctx context.Context, obj *entity.TeacherGrou
 		TeacherUntil:       obj.TeacherUntil,
 	})
 	if err != nil {
-		return nil, MapNotFound(err)
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.TeacherGroup(m)), nil
 }

@@ -764,6 +764,12 @@ type Querier interface {
 	//  SET deleted_at = now()
 	//  WHERE guid = $1 AND deleted_at IS NULL
 	DeleteAppUserSessionBatch(ctx context.Context, guid []valueobject.GUID) *DeleteAppUserSessionBatchBatchResults
+	//DeleteAppUserSessionsByAppUserGUID
+	//
+	//  UPDATE app_user_session
+	//  SET deleted_at = now()
+	//  WHERE app_user_guid = $1 AND deleted_at IS NULL
+	DeleteAppUserSessionsByAppUserGUID(ctx context.Context, appUserGuid valueobject.GUID) error
 	//DeleteAppUserSuspension
 	//
 	//  UPDATE app_user_suspension
@@ -1043,6 +1049,17 @@ type Querier interface {
 	//  WHERE guid = $1 AND deleted_at IS NULL
 	//  LIMIT 1
 	GetAchievement(ctx context.Context, guid valueobject.GUID) (Achievement, error)
+	//GetActiveAppUserSuspensionByAppUserGUID
+	//
+	//  SELECT guid, app_user_guid, reason, expire_at, expired_at, created_at, deleted_at
+	//  FROM app_user_suspension
+	//  WHERE app_user_guid = $1
+	//    AND deleted_at IS NULL
+	//    AND expired_at IS NULL
+	//    AND (expire_at IS NULL OR expire_at > now())
+	//  ORDER BY created_at DESC
+	//  LIMIT 1
+	GetActiveAppUserSuspensionByAppUserGUID(ctx context.Context, appUserGuid valueobject.GUID) (AppUserSuspension, error)
 	//GetAllActiveSessionsByUsername
 	//
 	//  SELECT s.guid, s.app_user_guid, s.last_ipv4, s.last_ipv6, s.last_agent, s.last_seen_at, s.expire_at, s.created_at, s.deleted_at

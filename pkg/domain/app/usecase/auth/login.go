@@ -20,35 +20,121 @@ package auth
 import (
 	"context"
 	"errors"
+	"fmt"
+	"time"
 
 	"github.com/ReallyWeirdCat/brainiac/pkg/domain/app/ports"
+	"github.com/ReallyWeirdCat/brainiac/pkg/domain/config"
+	"github.com/ReallyWeirdCat/brainiac/pkg/domain/repository"
+	"github.com/ReallyWeirdCat/brainiac/pkg/domain/valueobject"
 )
 
-// ErrNotImplemented is returned until the login flow is implemented.
-var ErrNotImplemented = errors.New("login usecase is not implemented yet")
+const dummyPasswordHash = "$2a$10$UclA.gfpBcC7iHYdmlOdQeCgS/ayoyoBekr4C7JTWAXGuWb.pwHFG"
 
-// LoginUsecase depends on the UnitOfWorkProvider (not on a concrete
-// UnitOfWork value or standalone repositories) so it gets a fresh transaction
-// per request, matching the RegistrationBeginUsecase pattern.
 type LoginUsecase struct {
-	uow            ports.UnitOfWorkProvider
-	hasher         ports.PasswordHasher
-	tokenGenerator ports.TokenGenerator
+	uow           ports.UnitOfWorkProvider
+	hasher        ports.PasswordHasher
+	guidProvider  ports.GuidProvider
+	tokenProvider ports.TokenProvider
+	refreshTTL    time.Duration
 }
 
 func NewLoginUsecase(
 	uow ports.UnitOfWorkProvider,
 	hasher ports.PasswordHasher,
-	tokenGenerator ports.TokenGenerator,
+	guidProvider ports.GuidProvider,
+	tokenProvider ports.TokenProvider,
+	config config.AppConfigProvider,
 ) *LoginUsecase {
 	return &LoginUsecase{
-		uow:            uow,
-		hasher:         hasher,
-		tokenGenerator: tokenGenerator,
+		uow:           uow,
+		hasher:        hasher,
+		guidProvider:  guidProvider,
+		tokenProvider: tokenProvider,
+		refreshTTL:    config.Get().Security.JWT.RefreshTokenTTL,
 	}
 }
 
-func (u *LoginUsecase) Execute(ctx context.Context, _ LoginRequest) (LoginResponse, error) {
-	// TODO: verify credentials, issue access/refresh tokens, persist a session.
-	return LoginResponse{}, ErrNotImplemented
+func (u *LoginUsecase) Execute(ctx context.Context, req LoginRequest) (*LoginResponse, error) {
+	username, err := valueobject.NewUsername(req.Username)
+	if err != nil || req.Password == "" {
+		return nil, ErrInvalidCredentials
+	}
+
+	uow, err := u.uow.Begin(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("begin login transaction: %w", err)
+	}
+	defer uow.Rollback(ctx)
+
+	user, err := uow.AppUser().GetByUsername(ctx, username)
+	if err != nil {
+		if errors.Is(err, repository.ErrEntityNotFound) {
+			// Equalize the cost of an unknown user with a real bcrypt compare.
+			_ = u.hasher.Compare(dummyPasswordHash, req.Password)
+			return nil, ErrInvalidCredentials
+		}
+		return nil, fmt.Errorf("get user by username: %w", err)
+	}
+
+	credential, err := uow.AppUserCredential().Get(ctx, user.GUID)
+	if err != nil {
+		if errors.Is(err, repository.ErrEntityNotFound) {
+			_ = u.hasher.Compare(dummyPasswordHash, req.Password)
+			return nil, ErrInvalidCredentials
+		}
+		return nil, fmt.Errorf("get user credential: %w", err)
+	}
+	if err := u.hasher.Compare(credential.PasswordHash, req.Password); err != nil {
+		return nil, ErrInvalidCredentials
+	}
+
+	if err := ensureAccountActivated(user); err != nil {
+		return nil, err
+	}
+	if err := ensureNotSuspended(ctx, uow, user.GUID); err != nil {
+		return nil, err
+	}
+
+	_, err = uow.TOTPSecret().Get(ctx, user.GUID)
+	if err == nil {
+		tempToken, tokenErr := u.tokenProvider.IssueTOTPToken(user.GUID.String())
+		if tokenErr != nil {
+			return nil, fmt.Errorf("issue TOTP token: %w", tokenErr)
+		}
+		return &LoginResponse{
+			GUID:          user.GUID.String(),
+			Username:      user.Username.String(),
+			TempTOTPToken: tempToken,
+			TOTPRequired:  true,
+		}, nil
+	}
+	if !errors.Is(err, repository.ErrEntityNotFound) {
+		return nil, fmt.Errorf("get TOTP secret: %w", err)
+	}
+
+	_, accessToken, refreshToken, err := createSessionAndTokens(
+		ctx,
+		uow,
+		u.guidProvider,
+		u.tokenProvider,
+		u.refreshTTL,
+		user,
+		req.ClientIP,
+		req.UserAgent,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := uow.Commit(ctx); err != nil {
+		return nil, fmt.Errorf("commit login: %w", err)
+	}
+
+	return &LoginResponse{
+		GUID:         user.GUID.String(),
+		Username:     user.Username.String(),
+		AccessToken:  accessToken,
+		RefreshToken: refreshToken,
+	}, nil
 }

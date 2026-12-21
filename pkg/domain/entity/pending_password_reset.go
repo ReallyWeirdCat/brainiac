@@ -18,47 +18,43 @@
 package entity
 
 import (
+	"errors"
 	"time"
 
 	"github.com/ReallyWeirdCat/brainiac/pkg/domain/valueobject"
 )
 
-var registrationCodeActiveWindowDuration = time.Minute * 10
-
-type RegistrationCode struct {
-	Username  valueobject.Username         `json:"username"`
+type PendingPasswordReset struct {
+	UserGUID  valueobject.GUID             `json:"user_guid"`
 	Code      valueobject.ConfirmationCode `json:"code"`
+	Attempts  int                          `json:"attempts"`
 	CreatedAt time.Time                    `json:"created_at"`
 	ExpireAt  time.Time                    `json:"expire_at"`
 }
 
-var _ Entity = &RegistrationCode{}
+var _ Entity = &PendingPasswordReset{}
 
-func NewRegistrationCode(username valueobject.Username) (RegistrationCode, error) {
+func NewPendingPasswordReset(userGUID valueobject.GUID, ttl time.Duration) (PendingPasswordReset, error) {
+	if ttl <= 0 {
+		return PendingPasswordReset{}, errors.New("pending password reset TTL must be positive")
+	}
 	code, err := valueobject.NewConfirmationCode()
 	if err != nil {
-		return RegistrationCode{}, err
+		return PendingPasswordReset{}, err
 	}
-	expireAt := time.Now().Add(registrationCodeActiveWindowDuration)
 
-	return RegistrationCode{
-		Username:  username,
+	createdAt := time.Now()
+	return PendingPasswordReset{
+		UserGUID:  userGUID,
 		Code:      code,
-		CreatedAt: time.Now(),
-		ExpireAt:  expireAt,
+		CreatedAt: createdAt,
+		ExpireAt:  createdAt.Add(ttl),
 	}, nil
 }
 
-func (r *RegistrationCode) IsValid() bool {
-	now := time.Now()
-	if now.After(r.ExpireAt) {
+func (p *PendingPasswordReset) IsValid() bool {
+	if time.Now().After(p.ExpireAt) {
 		return false
 	}
-
-	// Registraion code that exceeds max allowed duration is invalid
-	if r.ExpireAt.Sub(r.CreatedAt) > registrationCodeActiveWindowDuration {
-		return false
-	}
-
-	return r.Username.IsValid() && r.Code.IsValid()
+	return p.UserGUID.IsValid() && p.Code.IsValid()
 }

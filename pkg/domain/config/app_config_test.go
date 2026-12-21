@@ -50,6 +50,51 @@ func TestAppConfigSetDefaultSMTPTimeout(t *testing.T) {
 	}
 }
 
+func TestAppConfigSetDefaultRegistrationCodeTTL(t *testing.T) {
+	var cfg AppConfig
+	cfg.SetDefault()
+
+	if cfg.Registration.CodeTTL != 10*time.Minute {
+		t.Errorf("registration code TTL = %v, want 10m", cfg.Registration.CodeTTL)
+	}
+}
+
+func TestAppConfigSetDefaultPasswordResetCodeTTL(t *testing.T) {
+	var cfg AppConfig
+	cfg.SetDefault()
+
+	if cfg.Security.Passwords.ResetCodeTTL != 10*time.Minute {
+		t.Errorf("password reset code TTL = %v, want 10m", cfg.Security.Passwords.ResetCodeTTL)
+	}
+}
+
+func TestAppConfigValidatePasswordResetCodeTTL(t *testing.T) {
+	cfg := validConfig()
+	cfg.Security.Passwords.ResetCodeTTL = 0
+
+	err := cfg.Validate()
+	if err == nil {
+		t.Fatal("Validate() error = nil, want error for zero password reset code TTL")
+	}
+	if !strings.Contains(err.Error(), "password reset code TTL must be greater than 0") {
+		t.Errorf("Validate() error = %q", err.Error())
+	}
+}
+
+func TestAppConfigValidateRegistrationCodeTTL(t *testing.T) {
+	cfg := validConfig()
+	cfg.Registration.Enable = true
+	cfg.Registration.CodeTTL = 0
+
+	err := cfg.Validate()
+	if err == nil {
+		t.Fatal("Validate() error = nil, want error for zero registration code TTL")
+	}
+	if !strings.Contains(err.Error(), "registration code TTL must be greater than 0") {
+		t.Errorf("Validate() error = %q", err.Error())
+	}
+}
+
 func TestAppConfigValidateSMTP(t *testing.T) {
 	tests := []struct {
 		name      string

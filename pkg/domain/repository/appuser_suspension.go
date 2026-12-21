@@ -18,9 +18,13 @@
 package repository
 
 import (
+	"context"
+
 	"github.com/ReallyWeirdCat/brainiac/pkg/domain/entity"
+	"github.com/ReallyWeirdCat/brainiac/pkg/domain/valueobject"
 )
 
 type AppUserSuspensionRepository interface {
 	Repository[entity.AppUserSuspension]
+	GetActiveByAppUserGUID(ctx context.Context, appUserGUID valueobject.GUID) (*entity.AppUserSuspension, error)
 }

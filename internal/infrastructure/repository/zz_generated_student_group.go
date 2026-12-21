@@ -35,7 +35,7 @@ func (r *pgStudentGroupRepo) Create(ctx context.Context, obj *entity.StudentGrou
 		EnableGamification: obj.EnableGamification,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.StudentGroup(m)), nil
 }
@@ -48,7 +48,7 @@ func (r *pgStudentGroupRepo) Save(ctx context.Context, obj *entity.StudentGroup)
 		EnableGamification: obj.EnableGamification,
 	})
 	if err != nil {
-		return nil, err
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.StudentGroup(m)), nil
 }
@@ -61,7 +61,7 @@ func (r *pgStudentGroupRepo) Update(ctx context.Context, obj *entity.StudentGrou
 		EnableGamification: obj.EnableGamification,
 	})
 	if err != nil {
-		return nil, MapNotFound(err)
+		return nil, MapWriteError(err)
 	}
 	return ptr(entity.StudentGroup(m)), nil
 }

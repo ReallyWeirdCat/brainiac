@@ -34,15 +34,17 @@ const (
 
 type AppConfig struct {
 	Registration struct {
-		Enable       bool `yaml:"enable" envconfig:"REGISTRATION_ENABLE"`
-		RequireEmail bool `yaml:"require_email" envconfig:"REGISTRATION_REQUIRE_EMAIL"`
+		Enable       bool          `yaml:"enable" envconfig:"REGISTRATION_ENABLE"`
+		RequireEmail bool          `yaml:"require_email" envconfig:"REGISTRATION_REQUIRE_EMAIL"`
+		CodeTTL      time.Duration `yaml:"code_ttl" envconfig:"REGISTRATION_CODE_TTL"`
 	} `yaml:"registration"`
 	Login struct {
 		EnforceEmail bool `yaml:"enforce_email" envconfig:"LOGIN_ENFORCE_EMAIL"`
 	} `yaml:"login"`
 	Security struct {
 		Passwords struct {
-			Compromised struct {
+			ResetCodeTTL time.Duration `yaml:"reset_code_ttl" envconfig:"SECURITY_PASSWORDS_RESET_CODE_TTL"`
+			Compromised  struct {
 				CheckPasswords bool   `yaml:"check_compromised_passwords" envconfig:"SECURITY_PASSWORDS_COMPROMISED_CHECK_PASSWORDS"`
 				FilePath       string `yaml:"compromised_passwords_file_path" envconfig:"SECURITY_PASSWORDS_COMPROMISED_FILE_PATH"`
 				RepoURL        string `yaml:"compromised_passwords_repo_url" envconfig:"SECURITY_PASSWORDS_COMPROMISED_REPO_URL"`
@@ -105,6 +107,9 @@ func (a *AppConfig) Validate() error {
 	if a.Security.JWT.AccessTokenTTL <= 0 || a.Security.JWT.RefreshTokenTTL <= 0 || a.Security.JWT.TOTPTokenTTL <= 0 {
 		errs = append(errs, errors.New("TTL for all tokens must be larger than 0"))
 	}
+	if a.Security.Passwords.ResetCodeTTL <= 0 {
+		errs = append(errs, errors.New("password reset code TTL must be greater than 0"))
+	}
 
 	if a.SMTP.Enable {
 		if a.SMTP.Host == "" {
@@ -132,6 +137,10 @@ func (a *AppConfig) Validate() error {
 		}
 	}
 
+	if a.Registration.Enable && a.Registration.CodeTTL <= 0 {
+		errs = append(errs, errors.New("registration code TTL must be greater than 0"))
+	}
+
 	if a.Database.URI == "" {
 		errs = append(errs, errors.New("database URI not specified"))
 	}
@@ -152,12 +161,14 @@ func (a *AppConfig) Validate() error {
 func (a *AppConfig) SetDefault() {
 	a.Registration.Enable = false
 	a.Registration.RequireEmail = false
+	a.Registration.CodeTTL = 10 * time.Minute
 
 	a.Login.EnforceEmail = false
 
 	a.Security.Passwords.Compromised.CheckPasswords = false
 	a.Security.Passwords.Compromised.FilePath = ""
 	a.Security.Passwords.Compromised.RepoURL = ""
+	a.Security.Passwords.ResetCodeTTL = 10 * time.Minute
 
 	a.Security.JWT.Issuer = "brainiac"
 	// No default secret. Validate() rejects an empty/short secret, so the

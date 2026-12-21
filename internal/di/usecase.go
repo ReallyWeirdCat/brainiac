@@ -35,5 +35,49 @@ var UsecaseModule = fx.Module(
 			auth.NewRegistrationBeginUsecase,
 			fx.As(new(transport.RegistrationBeginUsecase), fx.Self()),
 		),
+		fx.Annotate(
+			auth.NewRegistrationFinishUsecase,
+			fx.As(new(transport.RegistrationFinishUsecase), fx.Self()),
+		),
+		fx.Annotate(
+			auth.NewLoginUsecase,
+			fx.As(new(transport.LoginUsecase), fx.Self()),
+		),
+		fx.Annotate(
+			auth.NewConfirmTOTPUsecase,
+			fx.As(new(transport.ConfirmTOTPUsecase), fx.Self()),
+		),
+		fx.Annotate(
+			auth.NewRefreshSessionUsecase,
+			fx.As(new(transport.RefreshSessionUsecase), fx.Self()),
+		),
+		fx.Annotate(
+			auth.NewLogoutUsecase,
+			fx.As(new(transport.LogoutUsecase), fx.Self()),
+		),
+		fx.Annotate(
+			auth.NewAuthenticateUsecase,
+			fx.As(new(transport.SessionAuthenticator), fx.Self()),
+		),
+		fx.Annotate(
+			auth.NewTOTPSetupUsecase,
+			fx.As(new(transport.TOTPSetupUsecase), fx.Self()),
+		),
+		fx.Annotate(
+			auth.NewTOTPEnableUsecase,
+			fx.As(new(transport.TOTPEnableUsecase), fx.Self()),
+		),
+		fx.Annotate(
+			auth.NewPasswordResetBeginUsecase,
+			fx.As(new(transport.PasswordResetBeginUsecase), fx.Self()),
+		),
+		fx.Annotate(
+			auth.NewPasswordResetFinishUsecase,
+			fx.As(new(transport.PasswordResetFinishUsecase), fx.Self()),
+		),
+		fx.Annotate(
+			auth.NewPasswordChangeUsecase,
+			fx.As(new(transport.PasswordChangeUsecase), fx.Self()),
+		),
 	),
 )
