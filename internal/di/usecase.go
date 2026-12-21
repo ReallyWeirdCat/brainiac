@@ -18,6 +18,7 @@
 package di
 
 import (
+	"github.com/ReallyWeirdCat/brainiac/internal/transport"
 	"github.com/ReallyWeirdCat/brainiac/pkg/domain/app/usecase/auth"
 	"github.com/ReallyWeirdCat/brainiac/pkg/domain/app/usecase/mail"
 	"go.uber.org/fx"
@@ -27,6 +28,9 @@ var UsecaseModule = fx.Module(
 	"usecase",
 	fx.Provide(
 		mail.NewSendEmailUsecase,
-		auth.NewRegistrationBeginUsecase,
+		fx.Annotate(
+			auth.NewRegistrationBeginUsecase,
+			fx.As(new(transport.RegistrationBeginUsecase), fx.Self()),
+		),
 	),
 )

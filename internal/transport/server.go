@@ -16,7 +16,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 // Package transport wires the standard-library HTTP server: health, the SPA,
-// and (in future) the JSON API. No third-party router or web framework is used.
+// and the JSON API. No third-party router or web framework is used.
 package transport
 
 import (
@@ -32,21 +32,14 @@ import (
 	"go.uber.org/fx"
 )
 
-// NewRouter assembles all HTTP routes.
-func NewRouter() http.Handler {
-	mux := http.NewServeMux()
-	mux.Handle("GET /health", healthHandler())
-	mux.Handle("/", spaHandler())
-	return mux
-}
-
 // NewHTTPServer builds the *http.Server and registers start/stop lifecycle
 // hooks so fx owns the listener and shuts the server down gracefully.
-func NewHTTPServer(lc fx.Lifecycle, cfg config.AppConfigProvider, logger ports.Logger) *http.Server {
+func NewHTTPServer(lc fx.Lifecycle, cfg config.AppConfigProvider, logger ports.Logger, router http.Handler) *http.Server {
 	srv := &http.Server{
 		Addr:              cfg.Get().Server.Addr,
-		Handler:           NewRouter(),
+		Handler:           router,
 		ReadHeaderTimeout: 5 * time.Second,
+		IdleTimeout:       60 * time.Second,
 	}
 
 	lc.Append(fx.Hook{
@@ -76,7 +69,7 @@ func NewHTTPServer(lc fx.Lifecycle, cfg config.AppConfigProvider, logger ports.L
 // Module is the fx option that registers the HTTP transport.
 func Module() fx.Option {
 	return fx.Options(
-		fx.Provide(NewRouter, NewHTTPServer),
+		fx.Provide(NewAuthHandler, NewRouter, NewHTTPServer),
 		fx.Invoke(func(*http.Server) {}),
 	)
 }

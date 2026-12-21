@@ -22,7 +22,7 @@ Business rules live in [DOMAIN.md](./DOMAIN.md). Read it before changing any dom
 │   └── genrepo/                  # generator for zz_generated_* repository adapters
 ├── internal/
 │   ├── di/                       # fx modules: app, infrastructure, adapters, use cases
-│   ├── transport/                # net/http server, /health, embedded SPA handler
+│   ├── transport/                # net/http server, JSON API, /health, embedded SPA handler
 │   └── infrastructure/
 │       ├── cache/                # in-memory and Redis cache implementations
 │       ├── config/               # Viper + envconfig configuration loader
@@ -165,14 +165,14 @@ Never edit an applied migration; add a new numbered file. After changing the sch
 
 ## Current HTTP surface
 
-Only `GET /health` and the embedded SPA are routed today. The JSON API, gRPC server and scheduler are not implemented yet. Use cases live in `pkg/domain/app/usecase`, but not every use case is wired in `internal/di/usecase.go`.
+`GET /health`, the embedded SPA and the JSON API under `/api/` are routed today. The API uses stdlib `net/http` middleware for request IDs, access logging, panic recovery and JSON error mapping; errors share the `{"error":{"code","message"}}` envelope. The only API route is `POST /api/v1/auth/registration/begin`. Use cases live in `pkg/domain/app/usecase`, but not every use case is wired in `internal/di/usecase.go`. gRPC and the scheduler are not implemented yet.
 
 ## Conventions
 
 - Avoid reflection-based code. Prefer SQLC and code generation for compile-time safety and performance.
 - Document through readable code and good names. Add comments only where the *why* is not obvious.
 - Every non-generated code file starts with the GPL license header.
-- Return typed domain errors from `pkg/domain/errors` (`Validation`, `NotFound`, `Conflict`, `Forbidden`, `Unauthorized`, ...). Repository adapters translate `pgx.ErrNoRows` with `repository.MapNotFound`; HTTP error mapping is not implemented yet.
+- Return typed domain errors from `pkg/domain/errors` (`Validation`, `NotFound`, `Conflict`, `Forbidden`, `Unauthorized`, ...). Repository adapters translate `pgx.ErrNoRows` with `repository.MapNotFound`; HTTP error mapping lives in `internal/transport/errors.go`.
 - Keep `pkg/domain` free of `internal` imports.
 
 Commits are done strictly in English language in the following format:
