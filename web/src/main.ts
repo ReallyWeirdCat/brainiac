@@ -1,9 +1,17 @@
 import { mount } from 'svelte'
-import App from './Landing.svelte'
 import './app.css'
 
-const app = mount(App, {
-  target: document.getElementById('app')!,
-})
+async function bootstrap() {
+  const target = document.getElementById('app')!
 
-export default app
+  if (import.meta.env.MODE === 'pages') {
+    const { default: Landing } = await import('./Landing.svelte')
+    mount(Landing, { target })
+    return
+  }
+
+  const { default: App } = await import('./App.svelte')
+  mount(App, { target })
+}
+
+void bootstrap()
