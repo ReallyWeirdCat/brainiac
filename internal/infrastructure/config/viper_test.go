@@ -70,7 +70,7 @@ smtp:
   port: 587
   username: "user"
   password: "secret"
-  use_tls: false
+  use_tls: true
   from: "from@example.com"
 database:
   uri: "postgres://test:test@localhost/testdb"
@@ -113,8 +113,8 @@ database:
 	if cfg.SMTP.Password != "secret" {
 		t.Errorf("expected SMTP.Password secret, got %s", cfg.SMTP.Password)
 	}
-	if cfg.SMTP.UseTLS {
-		t.Error("expected UseTLS false")
+	if !cfg.SMTP.UseTLS {
+		t.Error("expected UseTLS true")
 	}
 	if cfg.SMTP.From != "from@example.com" {
 		t.Errorf("expected SMTP.From from@example.com, got %s", cfg.SMTP.From)

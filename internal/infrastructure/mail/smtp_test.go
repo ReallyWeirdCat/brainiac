@@ -18,8 +18,11 @@
 package mail
 
 import (
+	"bufio"
 	"context"
+	"errors"
 	"fmt"
+	"net"
 	"strings"
 	"testing"
 	"time"
@@ -78,6 +81,70 @@ func withNotRegisteredEmails(emails ...string) func(*smtpmock.ConfigurationAttr)
 func withResponseDelay(delaySeconds int) func(*smtpmock.ConfigurationAttr) {
 	return func(c *smtpmock.ConfigurationAttr) {
 		c.ResponseDelayData = delaySeconds
+	}
+}
+
+func startRejectingDataCloseServer(t *testing.T) (string, int) {
+	t.Helper()
+
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		_ = listener.Close()
+	})
+
+	go func() {
+		for {
+			conn, err := listener.Accept()
+			if err != nil {
+				return
+			}
+			go serveRejectingDataClose(conn)
+		}
+	}()
+
+	addr := listener.Addr().(*net.TCPAddr)
+	return addr.IP.String(), addr.Port
+}
+
+func serveRejectingDataClose(conn net.Conn) {
+	defer conn.Close()
+
+	reader := bufio.NewReader(conn)
+	writeLine := func(line string) {
+		_, _ = conn.Write([]byte(line + "\r\n"))
+	}
+
+	writeLine("220 localhost ESMTP")
+	for {
+		line, err := reader.ReadString('\n')
+		if err != nil {
+			return
+		}
+		cmd := strings.ToUpper(strings.TrimSpace(line))
+		switch {
+		case strings.HasPrefix(cmd, "EHLO"), strings.HasPrefix(cmd, "HELO"):
+			writeLine("250 localhost")
+		case strings.HasPrefix(cmd, "MAIL FROM"), strings.HasPrefix(cmd, "RCPT TO"):
+			writeLine("250 OK")
+		case cmd == "DATA":
+			writeLine("354 End data with <CR><LF>.<CR><LF>")
+			for {
+				dataLine, err := reader.ReadString('\n')
+				if err != nil {
+					return
+				}
+				if strings.TrimRight(dataLine, "\r\n") == "." {
+					break
+				}
+			}
+			writeLine("554 message rejected")
+		case cmd == "QUIT":
+			writeLine("221 Bye")
+			return
+		default:
+			writeLine("250 OK")
+		}
 	}
 }
 
@@ -293,6 +360,7 @@ func TestSmtpMailer_Send(t *testing.T) {
 		err := mailer.Send(ctx, from, []string{badEmail}, msg)
 		require.Error(t, err)
 		require.Contains(t, err.Error(), "failed to set recipient")
+		require.NotContains(t, err.Error(), badEmail)
 	})
 
 	t.Run("recipient not registered (non-existent)", func(t *testing.T) {
@@ -313,6 +381,45 @@ func TestSmtpMailer_Send(t *testing.T) {
 		err := mailer.Send(ctx, from, []string{badEmail}, msg)
 		require.Error(t, err)
 		require.Contains(t, err.Error(), "failed to set recipient")
+	})
+
+	t.Run("message rejected at end of DATA", func(t *testing.T) {
+		host, port := startRejectingDataCloseServer(t)
+
+		cfg := cfg.AppConfig{}
+		cfg.SMTP.Enable = true
+		cfg.SMTP.Host = host
+		cfg.SMTP.Port = uint16(port)
+		cfg.SMTP.UseTLS = false
+		cfg.SMTP.From = from
+		cfg.SMTP.Timeout = 2 * time.Second
+
+		provider := &testConfigProvider{config: cfg}
+		mailer := NewSmtpMailer(provider)
+
+		err := mailer.Send(context.Background(), from, []string{to}, msg)
+		require.Error(t, err)
+		require.Contains(t, err.Error(), "failed to finish message")
+	})
+
+	t.Run("configured timeout applies without a context deadline", func(t *testing.T) {
+		server := startMockServer(t, withResponseDelay(5))
+
+		cfg := cfg.AppConfig{}
+		cfg.SMTP.Enable = true
+		cfg.SMTP.Host = "127.0.0.1"
+		cfg.SMTP.Port = uint16(server.PortNumber())
+		cfg.SMTP.UseTLS = false
+		cfg.SMTP.From = from
+		cfg.SMTP.Timeout = 200 * time.Millisecond
+
+		provider := &testConfigProvider{config: cfg}
+		mailer := NewSmtpMailer(provider)
+
+		err := mailer.Send(context.Background(), from, []string{to}, msg)
+		require.Error(t, err)
+		require.True(t, errors.Is(err, context.DeadlineExceeded),
+			"error should wrap context.DeadlineExceeded, got: %v", err)
 	})
 }
 

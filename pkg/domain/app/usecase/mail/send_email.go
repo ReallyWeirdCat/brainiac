@@ -18,9 +18,16 @@
 package mail
 
 import (
+	"bytes"
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"fmt"
+	"mime"
+	"mime/quotedprintable"
+	stdmail "net/mail"
 	"strings"
+	"time"
 
 	"github.com/ReallyWeirdCat/brainiac/pkg/domain/app/ports"
 	"github.com/ReallyWeirdCat/brainiac/pkg/domain/config"
@@ -36,47 +43,94 @@ func NewSendEmailUsecase(config config.AppConfigProvider, mailer ports.Mailer) *
 }
 
 func (s *SendEmailUsecase) Execute(ctx context.Context, req SendEmailRequest) (*SendEmailResponse, error) {
-	// Validate request
 	if len(req.To) == 0 {
 		return nil, ErrNoRecipients
 	}
 	if req.Subject == "" {
 		return nil, ErrEmptySubject
 	}
+	if strings.ContainsAny(req.Subject, "\r\n") {
+		return nil, ErrInvalidSubject
+	}
 	if req.Body == "" {
 		return nil, ErrEmptyBody
 	}
 
-	from := req.From
-	if from == "" {
-		from = s.config.SMTP.From
+	fromRaw := req.From
+	if fromRaw == "" {
+		fromRaw = s.config.SMTP.From
 	}
-	if from == "" {
+	if fromRaw == "" {
 		return nil, ErrSenderNotSet
+	}
+	if strings.ContainsAny(fromRaw, "\r\n") {
+		return nil, ErrInvalidSender
+	}
+	from, err := stdmail.ParseAddress(fromRaw)
+	if err != nil {
+		return nil, ErrInvalidSender.FromError(err)
+	}
+
+	envelopeTo := make([]string, 0, len(req.To))
+	headerTo := make([]string, 0, len(req.To))
+	for _, raw := range req.To {
+		if strings.ContainsAny(raw, "\r\n") {
+			return nil, ErrInvalidRecipient
+		}
+		recipient, err := stdmail.ParseAddress(raw)
+		if err != nil {
+			return nil, ErrInvalidRecipient.FromError(err)
+		}
+		envelopeTo = append(envelopeTo, recipient.Address)
+		headerTo = append(headerTo, recipient.String())
+	}
+
+	messageID, err := newMessageID(from.Address)
+	if err != nil {
+		return nil, fmt.Errorf("generate message id: %w", err)
 	}
 
 	var headers strings.Builder
-	headers.WriteString(fmt.Sprintf("From: %s\r\n", from))
-	headers.WriteString(fmt.Sprintf("To: %s\r\n", strings.Join(req.To, ", ")))
-	headers.WriteString(fmt.Sprintf("Subject: %s\r\n", req.Subject))
+	headers.WriteString("Date: " + time.Now().Format(time.RFC1123Z) + "\r\n")
+	headers.WriteString("From: " + from.String() + "\r\n")
+	headers.WriteString("To: " + strings.Join(headerTo, ", ") + "\r\n")
+	headers.WriteString("Subject: " + mime.QEncoding.Encode("utf-8", req.Subject) + "\r\n")
+	headers.WriteString("Message-ID: " + messageID + "\r\n")
 	headers.WriteString("MIME-Version: 1.0\r\n")
 	if req.IsHTML {
 		headers.WriteString("Content-Type: text/html; charset=utf-8\r\n")
 	} else {
 		headers.WriteString("Content-Type: text/plain; charset=utf-8\r\n")
 	}
+	headers.WriteString("Content-Transfer-Encoding: quoted-printable\r\n")
 	headers.WriteString("\r\n")
 
-	msg := []byte(headers.String() + req.Body)
+	var encodedBody bytes.Buffer
+	writer := quotedprintable.NewWriter(&encodedBody)
+	if _, err := writer.Write([]byte(req.Body)); err != nil {
+		return nil, fmt.Errorf("encode email body: %w", err)
+	}
+	if err := writer.Close(); err != nil {
+		return nil, fmt.Errorf("encode email body: %w", err)
+	}
 
-	// Collect all recipients (To + CC + BCC)
-	allRecipients := make([]string, 0, len(req.To))
-	allRecipients = append(allRecipients, req.To...)
-
-	err := s.mailer.Send(ctx, from, allRecipients, msg)
-	if err != nil {
+	msg := []byte(headers.String() + encodedBody.String())
+	if err := s.mailer.Send(ctx, from.Address, envelopeTo, msg); err != nil {
 		return nil, fmt.Errorf("failed to send email: %w", err)
 	}
 
 	return &SendEmailResponse{}, nil
+}
+
+func newMessageID(fromAddress string) (string, error) {
+	domain := "localhost"
+	if at := strings.LastIndex(fromAddress, "@"); at >= 0 && at+1 < len(fromAddress) {
+		domain = fromAddress[at+1:]
+	}
+
+	var raw [16]byte
+	if _, err := rand.Read(raw[:]); err != nil {
+		return "", err
+	}
+	return "<" + hex.EncodeToString(raw[:]) + "@" + domain + ">", nil
 }

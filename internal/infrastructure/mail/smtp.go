@@ -61,11 +61,17 @@ func (s *smtpMailer) Send(ctx context.Context, from string, to []string, msg []b
 		return fmt.Errorf("both username and password must be provided for authentication")
 	}
 
+	if _, hasDeadline := ctx.Deadline(); !hasDeadline && cfg.Timeout > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, cfg.Timeout)
+		defer cancel()
+	}
+
 	addr := fmt.Sprintf("%s:%d", cfg.Host, cfg.Port)
 
 	client, cancel, err := dialSMTP(ctx, addr, cfg.Host, useTLS, int(cfg.Port))
 	if err != nil {
-		return err
+		return wrapSendError(ctx, "failed to connect to SMTP server", err)
 	}
 	defer cancel()
 	defer client.Close()
@@ -77,7 +83,7 @@ func (s *smtpMailer) Send(ctx context.Context, from string, to []string, msg []b
 	if cfg.Username != "" && cfg.Password != "" {
 		auth := smtp.PlainAuth("", cfg.Username, cfg.Password, cfg.Host)
 		if err := client.Auth(auth); err != nil {
-			return fmt.Errorf("failed to authenticate: %w", err)
+			return wrapSendError(ctx, "failed to authenticate", err)
 		}
 		if err := ctx.Err(); err != nil {
 			return err
@@ -85,7 +91,7 @@ func (s *smtpMailer) Send(ctx context.Context, from string, to []string, msg []b
 	}
 
 	if err := client.Mail(from); err != nil {
-		return fmt.Errorf("failed to set sender: %w", err)
+		return wrapSendError(ctx, "failed to set sender", err)
 	}
 	if err := ctx.Err(); err != nil {
 		return err
@@ -93,7 +99,7 @@ func (s *smtpMailer) Send(ctx context.Context, from string, to []string, msg []b
 
 	for _, recipient := range to {
 		if err := client.Rcpt(recipient); err != nil {
-			return fmt.Errorf("failed to set recipient %q: %w", recipient, err)
+			return wrapSendError(ctx, "failed to set recipient", err)
 		}
 		if err := ctx.Err(); err != nil {
 			return err
@@ -102,23 +108,33 @@ func (s *smtpMailer) Send(ctx context.Context, from string, to []string, msg []b
 
 	w, err := client.Data()
 	if err != nil {
-		return fmt.Errorf("failed to get data writer: %w", err)
+		return wrapSendError(ctx, "failed to get data writer", err)
 	}
-	defer func() {
-		if closeErr := w.Close(); closeErr != nil && err == nil {
-			err = fmt.Errorf("failed to close data writer: %w", closeErr)
-		}
-	}()
 
 	if err := ctx.Err(); err != nil {
+		_ = w.Close()
 		return err
 	}
 
 	if _, err := w.Write(msg); err != nil {
-		return fmt.Errorf("failed to write message: %w", err)
+		_ = w.Close()
+		return wrapSendError(ctx, "failed to write message", err)
 	}
 
+	if err := w.Close(); err != nil {
+		return wrapSendError(ctx, "failed to finish message", err)
+	}
+	if err := client.Quit(); err != nil {
+		return wrapSendError(ctx, "failed to quit SMTP session", err)
+	}
 	return nil
+}
+
+func wrapSendError(ctx context.Context, operation string, err error) error {
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return fmt.Errorf("%s: %w", operation, ctxErr)
+	}
+	return fmt.Errorf("%s: %w", operation, err)
 }
 
 // dialSMTP establishes a connection to the SMTP server, optionally using TLS,
@@ -131,7 +147,7 @@ func dialSMTP(ctx context.Context, addr, host string, useTLS bool, port int) (*s
 	if useTLS && port == smtpPortSMTPS {
 		tlsDialer := &tls.Dialer{
 			NetDialer: &net.Dialer{},
-			Config:    &tls.Config{ServerName: host},
+			Config:    &tls.Config{ServerName: host, MinVersion: tls.VersionTLS12},
 		}
 		conn, err = tlsDialer.DialContext(ctx, "tcp", addr)
 		if err != nil {
@@ -169,7 +185,7 @@ func dialSMTP(ctx context.Context, addr, host string, useTLS bool, port int) (*s
 	}
 
 	if useTLS && port != smtpPortSMTPS {
-		if err := client.StartTLS(&tls.Config{ServerName: host}); err != nil {
+		if err := client.StartTLS(&tls.Config{ServerName: host, MinVersion: tls.VersionTLS12}); err != nil {
 			client.Close()
 			monitorCancel()
 			return nil, nil, fmt.Errorf("failed to start TLS: %w", err)

@@ -20,8 +20,11 @@ package mail
 import domerr "github.com/ReallyWeirdCat/brainiac/pkg/domain/errors"
 
 var (
-	ErrNoRecipients = domerr.NewDomainError("no recipients specified", nil).WithType(domerr.Validation)
-	ErrEmptySubject = domerr.NewDomainError("subject cannot be empty", nil).WithType(domerr.Validation)
-	ErrEmptyBody    = domerr.NewDomainError("body cannot be empty", nil).WithType(domerr.Validation)
-	ErrSenderNotSet = domerr.NewDomainError("sender not set", nil).WithType(domerr.InvalidState)
+	ErrNoRecipients     = domerr.NewDomainError("no recipients specified", nil).WithType(domerr.Validation)
+	ErrEmptySubject     = domerr.NewDomainError("subject cannot be empty", nil).WithType(domerr.Validation)
+	ErrInvalidSubject   = domerr.NewDomainError("subject must not contain line breaks", nil).WithType(domerr.Validation)
+	ErrEmptyBody        = domerr.NewDomainError("body cannot be empty", nil).WithType(domerr.Validation)
+	ErrInvalidRecipient = domerr.NewDomainError("invalid recipient address", nil).WithType(domerr.Validation)
+	ErrInvalidSender    = domerr.NewDomainError("invalid sender address", nil).WithType(domerr.Validation)
+	ErrSenderNotSet     = domerr.NewDomainError("sender not set", nil)
 )

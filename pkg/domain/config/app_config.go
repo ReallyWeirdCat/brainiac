@@ -19,6 +19,7 @@ package config
 
 import (
 	"errors"
+	"net/mail"
 	"time"
 )
 
@@ -56,13 +57,14 @@ type AppConfig struct {
 		} `yaml:"jwt"`
 	} `yaml:"security"`
 	SMTP struct {
-		Enable   bool   `yaml:"enable" envconfig:"SMTP_ENABLE"`
-		Host     string `yaml:"host" envconfig:"SMTP_HOST"`
-		Port     uint16 `yaml:"port" envconfig:"SMTP_PORT"`
-		Username string `yaml:"username" envconfig:"SMTP_USERNAME"`
-		Password string `yaml:"password" envconfig:"SMTP_PASSWORD"`
-		UseTLS   bool   `yaml:"use_tls" envconfig:"SMTP_USE_TLS"`
-		From     string `yaml:"from" envconfig:"SMTP_FROM"`
+		Enable   bool          `yaml:"enable" envconfig:"SMTP_ENABLE"`
+		Host     string        `yaml:"host" envconfig:"SMTP_HOST"`
+		Port     uint16        `yaml:"port" envconfig:"SMTP_PORT"`
+		Username string        `yaml:"username" envconfig:"SMTP_USERNAME"`
+		Password string        `yaml:"password" envconfig:"SMTP_PASSWORD"`
+		UseTLS   bool          `yaml:"use_tls" envconfig:"SMTP_USE_TLS"`
+		From     string        `yaml:"from" envconfig:"SMTP_FROM"`
+		Timeout  time.Duration `yaml:"timeout" envconfig:"SMTP_TIMEOUT"`
 	} `yaml:"smtp"`
 	Database struct {
 		URI string `yaml:"uri" envconfig:"DATABASE_URI"`
@@ -114,8 +116,19 @@ func (a *AppConfig) Validate() error {
 		if a.SMTP.Username == "" {
 			errs = append(errs, errors.New("SMTP username not specified"))
 		}
+		if a.SMTP.Password == "" {
+			errs = append(errs, errors.New("SMTP password not specified"))
+		}
+		if a.SMTP.Username != "" && !a.SMTP.UseTLS && a.SMTP.Port != 465 {
+			errs = append(errs, errors.New("SMTP authentication requires TLS"))
+		}
 		if a.SMTP.From == "" {
 			errs = append(errs, errors.New("SMTP from not specified"))
+		} else if _, err := mail.ParseAddress(a.SMTP.From); err != nil {
+			errs = append(errs, errors.New("SMTP from address is invalid"))
+		}
+		if a.SMTP.Timeout <= 0 {
+			errs = append(errs, errors.New("SMTP timeout must be greater than 0"))
 		}
 	}
 
@@ -163,6 +176,7 @@ func (a *AppConfig) SetDefault() {
 	a.SMTP.Password = "password"
 	a.SMTP.UseTLS = true
 	a.SMTP.From = "user@example.com"
+	a.SMTP.Timeout = 30 * time.Second
 
 	a.Database.URI = "postgres://user:password@localhost:5432/dbname"
 
