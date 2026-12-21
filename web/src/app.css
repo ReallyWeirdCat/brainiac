@@ -1019,3 +1019,142 @@ section.blk {
     transition: none !important;
   }
 }
+
+/* Auth pages */
+.auth-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.auth-main {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  padding-top: 48px;
+  padding-bottom: 72px;
+}
+
+.auth-loading {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+}
+
+.auth-card {
+  width: min(100%, 460px);
+  padding: 32px;
+}
+
+.auth-card h1 {
+  margin-bottom: 8px;
+  font-size: clamp(2rem, 5vw, 2.8rem);
+}
+
+.auth-lead {
+  margin-bottom: 24px;
+  color: var(--mut);
+}
+
+.auth-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 24px;
+  padding: 4px;
+  border-radius: var(--r-pill);
+  background: var(--surf);
+}
+
+.auth-tab {
+  flex: 1;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--mut);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.auth-tab.active {
+  background: var(--p);
+  color: var(--on-p);
+}
+
+.auth-field {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.auth-field label {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.auth-field input {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  border: 2px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+}
+
+.auth-field input:focus {
+  border-color: var(--p);
+}
+
+.auth-hint {
+  margin: 0;
+  color: var(--mut);
+  font-size: 0.85rem;
+}
+
+.auth-error {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-left: 4px solid var(--a);
+  border-radius: var(--r-sm);
+  background: var(--surf);
+  font-weight: 600;
+}
+
+.auth-actions {
+  margin-top: 20px;
+}
+
+.auth-actions .btn {
+  width: 100%;
+}
+
+.auth-secondary {
+  margin: 16px 0 0;
+  color: var(--mut);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.auth-secondary button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--p);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.stub-card {
+  text-align: center;
+}
+
+@media (max-width: 520px) {
+  .auth-card {
+    padding: 24px 20px;
+  }
+}
