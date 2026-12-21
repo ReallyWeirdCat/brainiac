@@ -37,6 +37,7 @@ type LoginUsecase struct {
 	guidProvider  ports.GuidProvider
 	tokenProvider ports.TokenProvider
 	refreshTTL    time.Duration
+	delay         func(context.Context)
 }
 
 func NewLoginUsecase(
@@ -52,10 +53,16 @@ func NewLoginUsecase(
 		guidProvider:  guidProvider,
 		tokenProvider: tokenProvider,
 		refreshTTL:    config.Get().Security.JWT.RefreshTokenTTL,
+		delay:         randomDelay,
 	}
 }
 
 func (u *LoginUsecase) Execute(ctx context.Context, req LoginRequest) (*LoginResponse, error) {
+	u.delay(ctx)
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+
 	username, err := valueobject.NewUsername(req.Username)
 	if err != nil || req.Password == "" {
 		return nil, ErrInvalidCredentials

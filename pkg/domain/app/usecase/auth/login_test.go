@@ -39,6 +39,12 @@ func activeTestUser() *entity.AppUser {
 	}
 }
 
+func newTestLoginUsecase(f *authFixture) *LoginUsecase {
+	usecase := NewLoginUsecase(f.uowProvider, f.hasher, f.guids, f.tokens, f.config)
+	usecase.delay = func(context.Context) {}
+	return usecase
+}
+
 func TestLoginSuccess(t *testing.T) {
 	f := newAuthFixture()
 	f.users.user = activeTestUser()
@@ -47,7 +53,7 @@ func TestLoginSuccess(t *testing.T) {
 		PasswordHash: "password-hash",
 	}
 
-	usecase := NewLoginUsecase(f.uowProvider, f.hasher, f.guids, f.tokens, f.config)
+	usecase := newTestLoginUsecase(f)
 	response, err := usecase.Execute(context.Background(), LoginRequest{
 		Username:  "alice",
 		Password:  "Abcdef1!",
@@ -169,7 +175,7 @@ func TestLoginErrors(t *testing.T) {
 			if tt.setup != nil {
 				tt.setup(f)
 			}
-			usecase := NewLoginUsecase(f.uowProvider, f.hasher, f.guids, f.tokens, f.config)
+			usecase := newTestLoginUsecase(f)
 
 			_, err := usecase.Execute(context.Background(), tt.request)
 			if !errors.Is(err, tt.wantErr) {
@@ -193,7 +199,7 @@ func TestLoginTOTPRequired(t *testing.T) {
 		AppUserGUID:  valueobject.GUID(testUserGUID),
 		SecretBase32: "SECRET",
 	}
-	usecase := NewLoginUsecase(f.uowProvider, f.hasher, f.guids, f.tokens, f.config)
+	usecase := newTestLoginUsecase(f)
 
 	response, err := usecase.Execute(context.Background(), LoginRequest{
 		Username: "alice",
@@ -213,5 +219,40 @@ func TestLoginTOTPRequired(t *testing.T) {
 	}
 	if f.tokens.issueTOTPCalls != 1 || f.tokens.issueAccessCalls != 0 {
 		t.Errorf("token issue calls: totp=%d access=%d", f.tokens.issueTOTPCalls, f.tokens.issueAccessCalls)
+	}
+}
+
+func TestLoginUsesSecurityDelay(t *testing.T) {
+	f := newAuthFixture()
+	usecase := NewLoginUsecase(f.uowProvider, f.hasher, f.guids, f.tokens, f.config)
+	delayCalled := false
+	usecase.delay = func(context.Context) {
+		delayCalled = true
+	}
+
+	_, err := usecase.Execute(context.Background(), LoginRequest{Username: "a!", Password: ""})
+	if !errors.Is(err, ErrInvalidCredentials) {
+		t.Fatalf("error = %v, want ErrInvalidCredentials", err)
+	}
+	if !delayCalled {
+		t.Error("security delay was not called")
+	}
+}
+
+func TestLoginStopsOnCanceledContext(t *testing.T) {
+	f := newAuthFixture()
+	usecase := newTestLoginUsecase(f)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	_, err := usecase.Execute(ctx, LoginRequest{
+		Username: "alice",
+		Password: "Abcdef1!",
+	})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("error = %v, want context.Canceled", err)
+	}
+	if f.uowProvider.beginCalls != 0 {
+		t.Error("canceled login started a transaction")
 	}
 }
